@@ -44,8 +44,7 @@ func main() {
 		//for each destination in file parse and define vars and call function
 	var destination []Destination
 	destData := xml.Unmarshal(bytes, destination)
-	for _ = range destination {
-		i := 0
+	for i := range destination {
 		destType := destination[i].DestType
 		destAddr := destination[i].DestIP + ":" + destination[i].DestPort
 		destName := destination[i].DestName
@@ -64,7 +63,7 @@ func main() {
 		default:
 			log.WithField("unknown destination in Configuration file, Please check your spelling of destination %s", destType)
 		}
-	i++
+
 	}
 	
 	
@@ -72,8 +71,7 @@ func main() {
 
 	sensorData := xml.Unmarshal(bytes, device)
 	//for each device in file parse the device variables and define them
-	for _ = range device{
-		i := 0
+	for i := range device{
 		deviceIP := device[i].IP
 		devicePort := device[i].Port
 		deviceType := device[i].DeviceType.Model
@@ -101,8 +99,11 @@ func main() {
 		default:
 			log.WithField("unknown device in Configuration file, Please check the spelling of your device field for %s", deviceType)
 		}
-		i++
+
 	}
+	// need to put a wait functions Here for all of the outputs so the program doesnt just call all go routines the quit
+
+	
 }
 
 
@@ -111,23 +112,20 @@ func main() {
 func MakeChan(destName string){
 	c := make(chan SRI_Track, 4000)
 	
-	var r Destinations
+	var r [1]Destinations
 
 
-	r = Destinations{
-		arrayOfChan: []destChan{
-			destChan{				
-					Name: destName,
-					Channel: c,
-				},
-		},
+	[1]r = Name: destName, Channel: c
+
+
+		
 	
-	}
+	
 																		
 	
 	
 	//append the DestList slice with c, the new destinationChan type 
-	append(Dest, s) 
+	append(Dest, r) 
 		// if err != nil{
 		// 	log.WithError(err).WithField("unable to add %s to Destination slice", destName)
 		// }

@@ -207,9 +207,12 @@ func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt
 
 		// calculate the heading
 		var heading C.double
+		
 		heading = C.CalculateHeading(C.double(t.velxestMetersPerSecond), C.double(t.velyestMetersPerSecond), C.double(t.velzestMetersPerSecond), C.double(bearing), C.double(pitch))
 		log.WithField("heading", float32(heading)).Info("calculated the heading")
+
 		var speed float64
+
 		speed = math.Sqrt(float64(t.velxestMetersPerSecond)*float64(t.velxestMetersPerSecond) + float64(t.velyestMetersPerSecond)*float64(t.velyestMetersPerSecond) + float64(t.velzestMetersPerSecond)*float64(t.velzestMetersPerSecond))
 		log.WithField("speed", speed).Info("calculated the speed")
 
@@ -233,16 +236,14 @@ func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt
 					Output:           o,                 
 				}
 		//find buffer name  of destination thats the same as outputs array
-			for _ = range DestList.destinationChan{
-				i:=0
+			for i := range DestList.destinationChan{
+				
 				if DestList.destinationChan[i].Name == o {
 					//write tllx to channel
 					DestList.destinationChan[i].Channel <- data
 					break //to prevent a destination name from being searched endlessly
 				}
-				i++
-				if DestList.destinationChan[i].Name != o{
-						i++}
+			
 			}
 }
 	}

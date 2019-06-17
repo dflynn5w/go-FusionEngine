@@ -148,17 +148,15 @@ func timeZeroParse(inputConn *net.UDPConn, Dest interface{}, outputs []string) {
     			            output:           o,                 
     			    }
 					//find buffer name  of destination thats the same as outputs array
-					for _ = range DestList.destinationChan{
-						i:=0
+					for i := range DestList.destinationChan{
+						
 						if DestList.destinationChan[i].Name == o {
 							//write tllx to channel
 							DestList.destinationChan[i].Channel <- data
 							break //to prevent a destination name from being searched endlessly
 						}
-						i++
-						if DestList.destinationChan[i].Name != o{
-								i++}
-					}
+						
+						}
 				
 				}
 
