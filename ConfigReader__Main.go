@@ -36,6 +36,7 @@ func main() {
 	defer of.Close()
 
 
+
 	//read in file
 	bytes, err := ioutil.ReadAll(of)
 	if err != nil {
@@ -43,6 +44,8 @@ func main() {
 	}
 		//for each destination in file parse and define vars and call function
 	var destination []Destination
+	var wg sync.WaitGroup()
+	wg.Add(len(destination))
 	destData := xml.Unmarshal(bytes, destination)
 	for i := range destination {
 		destType := destination[i].DestType
@@ -52,12 +55,12 @@ func main() {
 		switch destType {
 		case "Witness":
 			{
-				go witness.WitnessConn(destAddr, destName, logLevel, Dest)
+				go witness.WitnessConn(destAddr, destName, logLevel, Dest, &wg)
 				MakeChan(destName)
 			}
 		case "CommandBridge":
 			{
-				go commandBridge.StartCB(destAddr, destName, logLevel, Dest)
+				go commandBridge.StartCB(destAddr, destName, logLevel, Dest, &wg)
 				MakeChan(destName)
 			}
 		default:
@@ -69,6 +72,7 @@ func main() {
 	
 	var device []Device
 
+	wg.Add(len(device))
 	sensorData := xml.Unmarshal(bytes, device)
 	//for each device in file parse the device variables and define them
 	for i := range device{
@@ -87,11 +91,11 @@ func main() {
 
 		switch deviceType {
 		case "EchoGaurd":
-			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, deviceIP , logLevel, Dest, outputs, scripts)
+			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, deviceIP , logLevel, Dest, outputs, scripts, &wg)
 		case "Furuno":
 			fmt.Println("furuno called") //TODO method to call to sart furuno radar
 		case "TimeZero":
-			go timeZero.TZConn(logLevel, deviceIP, devicePort, outputs, Dest)
+			go timeZero.TZConn(logLevel, deviceIP, devicePort, outputs, Dest, &wg)
 		case "SickLasers":
 			fmt.Println("still need to write the sick laser coonection") // TODO Method for sick lasers
 		case "DroneWatcher":
@@ -99,10 +103,10 @@ func main() {
 		default:
 			log.WithField("unknown device in Configuration file, Please check the spelling of your device field for %s", deviceType)
 		}
-
 	}
 	// need to put a wait functions Here for all of the outputs so the program doesnt just call all go routines the quit
-
+	wg.Wait()
+	 
 	
 }
 

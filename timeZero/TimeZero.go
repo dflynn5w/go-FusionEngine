@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"sync"
 
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
@@ -42,7 +43,7 @@ type Measurement struct {
 	Value float32 `xml:",chardata"`
 }
 
-func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestList interface{}) {
+func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestList interface{}, wg *sync.WaitGroup) {
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -56,14 +57,14 @@ func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestList in
 	if err != nil {
 		log.WithError(err).Fatal("unable to resolve UDP address")
 	}
-	inputConn, err := udpListener(udpAddress)
+	inputConn, err := udpListener(udpAddress, wg)
 		if err != nil {
 			log.WithError(err).WithField("inputAddress", inputAddr).Fatal("unable to create listener at input address")
 		}
 	if inputConn != nil{
 		timeZeroParse(inputConn , DestList, outputs)
 	}
- 
+	
 }
 
 func timeZeroParse(inputConn *net.UDPConn, Dest interface{}, outputs []string) {
@@ -156,18 +157,18 @@ func timeZeroParse(inputConn *net.UDPConn, Dest interface{}, outputs []string) {
 							break //to prevent a destination name from being searched endlessly
 						}
 						
-						}
+					}
 				
-				}
-
-
 			}
+
+
 		}
+	}
 }
 
 
 //sets up UDP listener
-func udpListener(udpAddress *net.UDPAddr)(*net.UDPConn, error ){
+func udpListener(udpAddress *net.UDPAddr, wg *sync.WaitGroup)(*net.UDPConn, error ){
 	inputConn, err:= net.ListenUDP("udp", udpAddress)
 	if err != nil {
 		{
@@ -180,6 +181,7 @@ func udpListener(udpAddress *net.UDPAddr)(*net.UDPConn, error ){
 			}
 		}
 		if inputConn == nil {
+			defer wg.Done()
 			return nil, errors.Errorf("unable to connect to input address %s",  udpAddress)
 		}
 	}

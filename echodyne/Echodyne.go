@@ -12,6 +12,7 @@ import (
 	"net"
 	"time"
 	"math/rand"
+	"sync"
 
 	log "github.com/sirupsen/logrus"
 )	
@@ -21,7 +22,7 @@ var deviceIP string
 var logLevel string
 
 
-func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, Dest interface{}, outputs []string, scripts []string){
+func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, Dest interface{}, outputs []string, scripts []string, wg *sync.WaitGroup){
 // set up log 
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
@@ -64,12 +65,12 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLev
 	}
 	lc.Close()	
 		//now that the radar has been started with the correct scripts set up the track packet listener
-	go echoTracks(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, outputs, Dest)
+	go echoTracks(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, outputs, Dest,  &wg)
 }
 
 
 //sets up connection with "track" port, parses messages from radar and writes to output channels
-func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, outputs []string, Dest interface{}){
+func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, outputs []string, Dest interface{}, wg *sync.WaitGroup){
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -98,154 +99,155 @@ func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt
 		}
 		echoPacketTrim := echoPacket[12:]
 
-	// packet header is 28 bytes
-	packetHeaderBytes := echoPacketTrim[0:28]
-	// Active Track Data Blocks make up the rest of the packet
-	// each data block is 128 bytes
-	// there may be more than one Active Track Data Block in a packet
-	packetDataBlocks := echoPacketTrim[28:]
+		// packet header is 28 bytes
+		packetHeaderBytes := echoPacketTrim[0:28]
+		// Active Track Data Blocks make up the rest of the packet
+		// each data block is 128 bytes
+		// there may be more than one Active Track Data Block in a packet
+		packetDataBlocks := echoPacketTrim[28:]
 
-	// nTracks is the second uint in the header portion of the packet
-	// this means it will be the 4-8 bytes in the packet
-	var nTracks uint32
-	buf := bytes.NewReader(packetHeaderBytes[4:8])
-	err = binary.Read(buf, binary.LittleEndian, &nTracks)
-	if err != nil {
-		log.Error("binary.Read failed:", err)
-	}
-	log.Debugf("nTracks in the header == %d\n", nTracks)
+		// nTracks is the second uint in the header portion of the packet
+		// this means it will be the 4-8 bytes in the packet
+		var nTracks uint32
+		buf := bytes.NewReader(packetHeaderBytes[4:8])
+		err = binary.Read(buf, binary.LittleEndian, &nTracks)
+		if err != nil {
+			log.Error("binary.Read failed:", err)
+		}
+		log.Debugf("nTracks in the header == %d\n", nTracks)
 
-	// read in each Active Track Data Block (128 bytes)
-	var startIndex int
-	for i := 0; i < int(nTracks); i++ {
-		var t echodyneTrack
-		// read in the next 128 bytes
-		activeTrackDataBlock := packetDataBlocks[startIndex : startIndex+128]
-		// increment the start index by 128
-		startIndex += 128
+		// read in each Active Track Data Block (128 bytes)
+		var startIndex int
+		for i := 0; i < int(nTracks); i++ {
+			var t echodyneTrack
+			// read in the next 128 bytes
+			activeTrackDataBlock := packetDataBlocks[startIndex : startIndex+128]
+			// increment the start index by 128
+			startIndex += 128
 
-		// TODO clean up this logic when we have time. shouldn't have to copy paste all of the binary.Read calls
-		// read the ID
-		buf = bytes.NewReader(activeTrackDataBlock[0:4])
-		err = binary.Read(buf, binary.LittleEndian, &t.id)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the state
-		buf = bytes.NewReader(activeTrackDataBlock[4:8])
-		err = binary.Read(buf, binary.LittleEndian, &t.state)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the azest (Azimuth estimate?)
-		buf = bytes.NewReader(activeTrackDataBlock[8:12])
-		err = binary.Read(buf, binary.LittleEndian, &t.azestDegrees)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the elest (Elevation estimate?)
-		buf = bytes.NewReader(activeTrackDataBlock[12:16])
-		err = binary.Read(buf, binary.LittleEndian, &t.elestDegrees)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the rEst
-		buf = bytes.NewReader(activeTrackDataBlock[16:20])
-		err = binary.Read(buf, binary.LittleEndian, &t.restMeters)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the xest
-		buf = bytes.NewReader(activeTrackDataBlock[20:24])
-		err = binary.Read(buf, binary.LittleEndian, &t.xest)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the yest
-		buf = bytes.NewReader(activeTrackDataBlock[24:28])
-		err = binary.Read(buf, binary.LittleEndian, &t.yest)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the zest
-		buf = bytes.NewReader(activeTrackDataBlock[28:32])
-		err = binary.Read(buf, binary.LittleEndian, &t.zest)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the velxest
-		buf = bytes.NewReader(activeTrackDataBlock[32:36])
-		err = binary.Read(buf, binary.LittleEndian, &t.velxestMetersPerSecond)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the velyest
-		buf = bytes.NewReader(activeTrackDataBlock[36:40])
-		err = binary.Read(buf, binary.LittleEndian, &t.velyestMetersPerSecond)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
-		// read the velzest
-		buf = bytes.NewReader(activeTrackDataBlock[40:44])
-		err = binary.Read(buf, binary.LittleEndian, &t.velzestMetersPerSecond)
-		if err != nil {
-			log.Error("binary.Read failed:", err)
-		}
+			// TODO clean up this logic when we have time. shouldn't have to copy paste all of the binary.Read calls
+			// read the ID
+			buf = bytes.NewReader(activeTrackDataBlock[0:4])
+			err = binary.Read(buf, binary.LittleEndian, &t.id)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the state
+			buf = bytes.NewReader(activeTrackDataBlock[4:8])
+			err = binary.Read(buf, binary.LittleEndian, &t.state)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the azest (Azimuth estimate?)
+			buf = bytes.NewReader(activeTrackDataBlock[8:12])
+			err = binary.Read(buf, binary.LittleEndian, &t.azestDegrees)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the elest (Elevation estimate?)
+			buf = bytes.NewReader(activeTrackDataBlock[12:16])
+			err = binary.Read(buf, binary.LittleEndian, &t.elestDegrees)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the rEst
+			buf = bytes.NewReader(activeTrackDataBlock[16:20])
+			err = binary.Read(buf, binary.LittleEndian, &t.restMeters)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the xest
+			buf = bytes.NewReader(activeTrackDataBlock[20:24])
+			err = binary.Read(buf, binary.LittleEndian, &t.xest)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the yest
+			buf = bytes.NewReader(activeTrackDataBlock[24:28])
+			err = binary.Read(buf, binary.LittleEndian, &t.yest)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the zest
+			buf = bytes.NewReader(activeTrackDataBlock[28:32])
+			err = binary.Read(buf, binary.LittleEndian, &t.zest)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the velxest
+			buf = bytes.NewReader(activeTrackDataBlock[32:36])
+			err = binary.Read(buf, binary.LittleEndian, &t.velxestMetersPerSecond)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the velyest
+			buf = bytes.NewReader(activeTrackDataBlock[36:40])
+			err = binary.Read(buf, binary.LittleEndian, &t.velyestMetersPerSecond)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			// read the velzest
+			buf = bytes.NewReader(activeTrackDataBlock[40:44])
+			err = binary.Read(buf, binary.LittleEndian, &t.velzestMetersPerSecond)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
 
-		log.Infof("parsed a track from the track_data directory: %+v\n", t)
-		// these are the output values, the converted lat, long, height of the track
-		var lat, lon, height C.double
+			log.Infof("parsed a track from the track_data directory: %+v\n", t)
+			// these are the output values, the converted lat, long, height of the track
+			var lat, lon, height C.double
 
-		// calculate the lat, long and height of the track
-		C.radarXYZ2LatLonHeight(C.double(t.xest), C.double(t.yest), C.double(t.zest), C.double(bearing), C.double(pitch), C.double(lat0), C.double(lon0), C.double(alt0), &lat, &lon, &height)
+			// calculate the lat, long and height of the track
+			C.radarXYZ2LatLonHeight(C.double(t.xest), C.double(t.yest), C.double(t.zest), C.double(bearing), C.double(pitch), C.double(lat0), C.double(lon0), C.double(alt0), &lat, &lon, &height)
 
-		log.WithFields(log.Fields{
-			"latitude":  float32(lat),
-			"longitude": float32(lon),
-			"height":    float32(height),
-		}).Info("converted the X, Y, Z coordinates to Lat, Long, Height")
+			log.WithFields(log.Fields{
+				"latitude":  float32(lat),
+				"longitude": float32(lon),
+				"height":    float32(height),
+			}).Info("converted the X, Y, Z coordinates to Lat, Long, Height")
 
-		// calculate the heading
-		var heading C.double
-		
-		heading = C.CalculateHeading(C.double(t.velxestMetersPerSecond), C.double(t.velyestMetersPerSecond), C.double(t.velzestMetersPerSecond), C.double(bearing), C.double(pitch))
-		log.WithField("heading", float32(heading)).Info("calculated the heading")
+			// calculate the heading
+			var heading C.double
+			
+			heading = C.CalculateHeading(C.double(t.velxestMetersPerSecond), C.double(t.velyestMetersPerSecond), C.double(t.velzestMetersPerSecond), C.double(bearing), C.double(pitch))
+			log.WithField("heading", float32(heading)).Info("calculated the heading")
 
-		var speed float64
+			var speed float64
 
-		speed = math.Sqrt(float64(t.velxestMetersPerSecond)*float64(t.velxestMetersPerSecond) + float64(t.velyestMetersPerSecond)*float64(t.velyestMetersPerSecond) + float64(t.velzestMetersPerSecond)*float64(t.velzestMetersPerSecond))
-		log.WithField("speed", speed).Info("calculated the speed")
+			speed = math.Sqrt(float64(t.velxestMetersPerSecond)*float64(t.velxestMetersPerSecond) + float64(t.velyestMetersPerSecond)*float64(t.velyestMetersPerSecond) + float64(t.velzestMetersPerSecond)*float64(t.velzestMetersPerSecond))
+			log.WithField("speed", speed).Info("calculated the speed")
 
-		// TODO currently setting the update time to current time, in the local time zone - is this correct?
-		currentTime := time.Now()
-		deviceName := deviceIP
-		trackId := rand.Intn(1-9999)
-		for i := range outputs{
-			o := outputs[i]
-			data := SRI_Track{
-					DeviceID:         deviceName,
-					TrackID: 		  trackId,		//TODO effectivly get a track ID for echodyne tracks????
-					Latitude:         float32(lat),
-					Longitude:        float32(lon),
-					Altitude:         float32(height),
-					Velocity:         float32(speed),
-					Heading:          float32(heading),
-					ThreatLevel:     "unkown",
-					TimeNow:		 &currentTime,
-					Classification:  "Drone",
-					Output:           o,                 
-				}
-		//find buffer name  of destination thats the same as outputs array
-			for i := range DestList.destinationChan{
-				
-				if DestList.destinationChan[i].Name == o {
-					//write tllx to channel
-					DestList.destinationChan[i].Channel <- data
-					break //to prevent a destination name from being searched endlessly
-				}
+			// TODO currently setting the update time to current time, in the local time zone - is this correct?
+			currentTime := time.Now()
+			deviceName := deviceIP
+			trackId := rand.Intn(1-9999)
+			for i := range outputs{
+				o := outputs[i]
+				data := SRI_Track{
+						DeviceID:         deviceName,
+						TrackID: 		  trackId,		//TODO effectivly get a track ID for echodyne tracks????
+						Latitude:         float32(lat),
+						Longitude:        float32(lon),
+						Altitude:         float32(height),
+						Velocity:         float32(speed),
+						Heading:          float32(heading),
+						ThreatLevel:     "unkown",
+						TimeNow:		 &currentTime,
+						Classification:  "Drone",
+						Output:           o,                 
+					}
+			//find buffer name  of destination thats the same as outputs array
+				for i := range DestList.destinationChan{
+
+					if DestList.destinationChan[i].Name == o {
+						//write tllx to channel
+						DestList.destinationChan[i].Channel <- data
+						break //to prevent a destination name from being searched endlessly
+					}
 			
 			}
 }
 	}
 }
+Wg.Done()
 }

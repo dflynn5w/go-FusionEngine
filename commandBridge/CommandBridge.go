@@ -4,12 +4,13 @@ import (
 	"net"
 	"time"
 	"encoding/xml"
+	"sync"
 
     
 	log "github.com/sirupsen/logrus"
 )
 
-func StartCB(destAddr, destName, logLevel string, Dest interface{}){
+func StartCB(destAddr, destName, logLevel string, Dest interface{}, wg *sync.WaitGroup){
     l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -147,6 +148,7 @@ func StartCB(destAddr, destName, logLevel string, Dest interface{}){
 	
 	
 	}
+	defer wg.Done()
 }
 
 

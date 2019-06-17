@@ -4,11 +4,12 @@ import (
 	"net"
 	"encoding/xml"
 	"time"
+	"sync"
 
 	log "github.com/sirupsen/logrus"
 )
 
-func WitnessConn(destAddr string, destName string, logLevel string, Dest interface{}) {
+func WitnessConn(destAddr string, destName string, logLevel string, Dest interface{}, wg *sync.WaitGroup) {
 	// called by ConfigReader
 	DestList := Dest.(Destinations)
 	l, err := log.ParseLevel(logLevel)
@@ -118,6 +119,7 @@ func WitnessConn(destAddr string, destName string, logLevel string, Dest interfa
 		}
 	}
 	defer conn.Close()
+	defer wg.Done()
 }
 
 
