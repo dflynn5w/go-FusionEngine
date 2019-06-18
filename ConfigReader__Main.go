@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"io/ioutil"
 	"os"
+	"sync"
 
-	"witness"
 	"commandBridge"
-	"timeZero"
 	"echodyne"
+	"timeZero"
+	"witness"
 
 	log "github.com/sirupsen/logrus"
 )
@@ -22,9 +23,10 @@ the relevant functions with seperate go routines that initate the processes of r
 */
 
 //Dest is the global slice of destination channels
-var Dest Destinations;
+var Dest Destinations
 
-var logLevel string 
+// TODO come up with better way to decide log level, config file line maybe
+var logLevel string
 
 func main() {
 	configFile := "config.xml"
@@ -35,23 +37,21 @@ func main() {
 	}
 	defer of.Close()
 
-
-
 	//read in file
 	bytes, err := ioutil.ReadAll(of)
 	if err != nil {
 		log.WithError(err).WithField("Unable to Read from the %s file", configFile)
 	}
-		//for each destination in file parse and define vars and call function
+	//for each destination in file parse and define vars and call function
 	var destination []Destination
-	var wg sync.WaitGroup()
+	var wg sync.WaitGroup
 	wg.Add(len(destination))
 	destData := xml.Unmarshal(bytes, destination)
-	for i := range destination {
-		destType := destination[i].DestType
-		destAddr := destination[i].DestIP + ":" + destination[i].DestPort
-		destName := destination[i].DestName
-	
+	for i := range destData {
+		destType := destData.DestType
+		destAddr := destData.DestIP + ":" + destData.DestPort
+		destName := destData.DestName
+
 		switch destType {
 		case "Witness":
 			{
@@ -68,14 +68,13 @@ func main() {
 		}
 
 	}
-	
-	
+
 	var device []Device
 
 	wg.Add(len(device))
 	sensorData := xml.Unmarshal(bytes, device)
 	//for each device in file parse the device variables and define them
-	for i := range device{
+	for i := range device {
 		deviceIP := device[i].IP
 		devicePort := device[i].Port
 		deviceType := device[i].DeviceType.Model
@@ -87,11 +86,11 @@ func main() {
 		pitch := device[i].Location.Pitch
 		scripts := device[i].Parameters
 		outputs := device[i].Outputs
-		//deviceType switch that calls specific connection functions based on device typegit 
+		//deviceType switch that calls specific connection functions based on device typegit
 
 		switch deviceType {
 		case "EchoGaurd":
-			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, deviceIP , logLevel, Dest, outputs, scripts, &wg)
+			go echodyne.Listener(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, Dest, outputs, scripts, &wg)
 		case "Furuno":
 			fmt.Println("furuno called") //TODO method to call to sart furuno radar
 		case "TimeZero":
@@ -106,20 +105,15 @@ func main() {
 	}
 	// need to put a wait functions Here for all of the outputs so the program doesnt just call all go routines the quit
 	wg.Wait()
-	 
-	
+
 }
 
-
-
-//called from ConfigReader func main() creates a destinationChan type and adds it to DestList 
-func MakeChan(destName string){
+//called from ConfigReader func main() creates a destinationChan type and adds it to DestList
+func MakeChan(destName string) {
 	c := make(chan SRI_Track, 4000)
-	r  := destChan{
-		Name: destName,
+	r := destChan{
+		Name:    destName,
 		Channel: c,
-	} 	
-	Dest.arrayOfChan = append(Dest.arrayOfChan , r)
 	}
-	
-
+	Dest.arrayOfChan = append(Dest.arrayOfChan, r)
+}

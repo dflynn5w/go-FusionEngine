@@ -9,44 +9,44 @@ import (
 	"bytes"
 	"encoding/binary"
 	"math"
-	"net"
-	"time"
 	"math/rand"
+	"net"
 	"sync"
+	"time"
 
 	log "github.com/sirupsen/logrus"
-)	
+)
 
 var bearing, pitch, lat0, lon0, alt0 float32
 var deviceIP string
 var logLevel string
 
-
-func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, Dest interface{}, outputs []string, scripts []string, wg *sync.WaitGroup){
-// set up log 
+//Listener sets up a connection with the echodyne radar command port and sends setup sctipts
+func Listener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, Dest interface{}, outputs []string, scripts []string, wg *sync.WaitGroup) {
+	// set up log
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
 		log.SetLevel(log.InfoLevel)
 	} else {
 		log.SetLevel(l)
-	}   
+	}
 
-    //radar connection function calls radar, sends set up scripts and waits for the  "OK" response sets up <tracktrack> connection
+	//radar connection function calls radar, sends set up scripts and waits for the  "OK" response sets up <tracktrack> connection
 	radarAddr := deviceIP + ":23"
 	// set up connections and listen for packtets back
 	lc, err := net.Dial("tcp", radarAddr)
 	if err != nil {
 		log.WithField("RadarAddr", radarAddr).Fatal("unable to connect to radar")
 	}
-	
-	for _  = range scripts{
-		i := 0
-		m := []byte(scripts[i]) 
+
+	for i := range scripts {
+
+		m := []byte(scripts[i])
 		_, err := lc.Write(m)
-			if err != nil {
-				log.WithField("Unable to write setup scripts to Radar %s", radarAddr)
-			}
+		if err != nil {
+			log.WithField("Unable to write setup scripts to Radar %s", radarAddr)
+		}
 
 		r := bufio.NewReaderSize(lc, 200)
 		echoPacket := make([]byte, 200)
@@ -57,27 +57,26 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLev
 			log.WithField("RadarAddr", radarAddr).Fatal("could not read returning radar packets")
 		}
 		trackTag := echoPacket[0:2]
-		// confirm the script ran and returned  'OK' 
-		if "ok" != string(trackTag[0:12]){
-			log.WithField("unsucessful attempt to run the startup scripts on %s",deviceIP)
+		// confirm the script ran and returned  'OK'
+		if "ok" != string(trackTag[0:12]) {
+			log.WithField("unsucessful attempt to run the startup scripts on %s", deviceIP)
 		}
-		i++
+
 	}
-	lc.Close()	
-		//now that the radar has been started with the correct scripts set up the track packet listener
-	go echoTracks(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, outputs, Dest,  &wg)
+	lc.Close()
+	//now that the radar has been started with the correct scripts set up the track packet listener
+	go echoTracks(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, outputs, Dest, wg)
 }
 
-
 //sets up connection with "track" port, parses messages from radar and writes to output channels
-func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, outputs []string, Dest interface{}, wg *sync.WaitGroup){
+func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, outputs []string, Dest interface{}, wg *sync.WaitGroup) {
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
 		log.SetLevel(log.InfoLevel)
 	} else {
 		log.SetLevel(l)
-	}  
+	}
 	DestList := Dest.(Destinations)
 	//connect to the radars track port to recieve the track sentences
 	radarAddr := deviceIP + ":29982"
@@ -85,7 +84,7 @@ func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt
 	if err != nil {
 		log.WithField("RadarAddr", radarAddr).Fatal("unable to connect to radar")
 	}
-	r := bufio.NewReaderSize(lc, 2600)	//max track packet size for 20 tracks
+	r := bufio.NewReaderSize(lc, 2600) //max track packet size for 20 tracks
 	echoPacket := make([]byte, 2600)
 	//Continuously reads from connection
 	for {
@@ -94,7 +93,7 @@ func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt
 			log.WithField("RadarAddr", radarAddr).Fatal("could not read radar packets")
 		}
 		trackTag := echoPacket[0:12]
-		if string(trackTag) != "<tracktrack>"	{
+		if string(trackTag) != "<tracktrack>" {
 			log.WithField("Invalid track packet from %s", radarAddr)
 		}
 		echoPacketTrim := echoPacket[12:]
@@ -208,7 +207,7 @@ func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt
 
 			// calculate the heading
 			var heading C.double
-			
+
 			heading = C.CalculateHeading(C.double(t.velxestMetersPerSecond), C.double(t.velyestMetersPerSecond), C.double(t.velzestMetersPerSecond), C.double(bearing), C.double(pitch))
 			log.WithField("heading", float32(heading)).Info("calculated the heading")
 
@@ -220,34 +219,34 @@ func echoTracks( bearing float32, pitch float32, lat0 float32, lon0 float32, alt
 			// TODO currently setting the update time to current time, in the local time zone - is this correct?
 			currentTime := time.Now()
 			deviceName := deviceIP
-			trackId := rand.Intn(1-9999)
-			for i := range outputs{
+
+			for i := range outputs {
 				o := outputs[i]
 				data := SRI_Track{
-						DeviceID:         deviceName,
-						TrackID: 		  trackId,		//TODO effectivly get a track ID for echodyne tracks????
-						Latitude:         float32(lat),
-						Longitude:        float32(lon),
-						Altitude:         float32(height),
-						Velocity:         float32(speed),
-						Heading:          float32(heading),
-						ThreatLevel:     "unkown",
-						TimeNow:		 &currentTime,
-						Classification:  "Drone",
-						Output:           o,                 
-					}
-			//find buffer name  of destination thats the same as outputs array
-				for i := range DestList.destinationChan{
+					DeviceID:       deviceName,
+					TrackID:        rand.Intn(1 - 9999), //TODO effectivly get a track ID for echodyne tracks????
+					Latitude:       float32(lat),
+					Longitude:      float32(lon),
+					Altitude:       float32(height),
+					Velocity:       float32(speed),
+					Heading:        float32(heading),
+					ThreatLevel:    "unkown",
+					TimeNow:        &currentTime,
+					Classification: "Drone",
+					Output:         o,
+				}
+				//find buffer name  of destination thats the same as outputs array
+				for i := range DestList.destinationChan {
 
 					if DestList.destinationChan[i].Name == o {
 						//write tllx to channel
 						DestList.destinationChan[i].Channel <- data
 						break //to prevent a destination name from being searched endlessly
 					}
-			
+
+				}
 			}
-}
+		}
 	}
-}
-Wg.Done()
+	wg.Done()
 }
