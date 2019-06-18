@@ -115,27 +115,11 @@ func main() {
 //called from ConfigReader func main() creates a destinationChan type and adds it to DestList 
 func MakeChan(destName string){
 	c := make(chan SRI_Track, 4000)
+	r  := destChan{
+		Name: destName,
+		Channel: c,
+	} 	
+	Dest.arrayOfChan = append(Dest.arrayOfChan , r)
+	}
 	
-	var r [1]Destinations
 
-
-	[1]r = Name: destName, Channel: c
-
-
-		
-	
-	
-																		
-	
-	
-	//append the DestList slice with c, the new destinationChan type 
-	append(Dest, r) 
-		// if err != nil{
-		// 	log.WithError(err).WithField("unable to add %s to Destination slice", destName)
-		// }
-}
-
-// imConfusedasTOhowTHISworks := destinationChan{
-// 	Name: destName, 
-// 	Channel: c, 
-// }
