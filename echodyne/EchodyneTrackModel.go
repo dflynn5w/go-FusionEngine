@@ -38,28 +38,28 @@ type Echodata struct {
 	DeviceID  float32
 	Time      time.Time
 }
-//Destinations holds the array of Destinations to be searched thorough to dynamically assign locations to different buffers
+
+//Destinations holds 'arrayOfChans' which is a type array of 'destChan' to be searched thorough to dynamically assign locations to different channels
 type Destinations struct {
-	destinationChan []destinationChan
+	arrayOfChan []destChan
 }
 
-type destinationChan struct {
-	Name  		  string
-	Channel 	  chan 		 SRI_Track
+type destChan struct {
+	Name    string
+	Channel chan SRI_Track
+}
 
-} 
-
-type SRI_Track struct{
-	DeviceID		string
-	TrackID			int
-	Latitude		float32
-	Longitude		float32
-	Altitude		float32
-	Velocity		float32
-	Heading			float32
-	ThreatLevel		string
-	TimeNow			*time.Time
-	Classification	string
-	Output			string
-	
+//data that gets written and mashalled by output connections
+type SRI_Track struct {
+	DeviceID       string
+	TrackID        int16
+	Latitude       float32
+	Longitude      float32
+	Altitude       float32
+	Velocity       float32
+	Heading        float32
+	ThreatLevel    string
+	TimeNow        *time.Time
+	Classification string
+	Output         string
 }

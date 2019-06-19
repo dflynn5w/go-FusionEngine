@@ -6,44 +6,16 @@ import (
 	"net"
 	"strconv"
 	"strings"
-	"time"
 	"sync"
+	"time"
+
+	"go-fusionEngine/tracks"
 
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 )
 
-//Destinations holds the array of Destinations to be searched thorough to dynamically assign locations to different buffers
-type Destinations struct {
-	destinationChan []destinationChan
-}
-
-type destinationChan struct {
-	Name  		  string
-	Channel 	  chan 		 SRI_Track
-
-} 
-
-type SRI_Track struct{
-	DeviceID		string
-	TrackID			int
-	Latitude		float32
-	Longitude		float32
-	Altitude		float32
-	Velocity		float32
-	Heading			float32
-	ThreatLevel		string
-	TimeNow			*time.Time
-	Classification	string
-	output			string
-	
-}
-type Measurement struct {
-	Units string  `xml:"Units,attr"`
-	Value float32 `xml:",chardata"`
-}
-
-func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestList interface{}, wg *sync.WaitGroup) {
+func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestName []string, DestChan []chan tracks.SRI_Track, wg *sync.WaitGroup) {
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -58,21 +30,19 @@ func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestList in
 		log.WithError(err).Fatal("unable to resolve UDP address")
 	}
 	inputConn, err := udpListener(udpAddress, wg)
-		if err != nil {
-			log.WithError(err).WithField("inputAddress", inputAddr).Fatal("unable to create listener at input address")
-		}
-	if inputConn != nil{
-		timeZeroParse(inputConn , DestList, outputs)
+	if err != nil {
+		log.WithError(err).WithField("inputAddress", inputAddr).Fatal("unable to create listener at input address")
 	}
-	
+	if inputConn != nil {
+		timeZeroParse(inputConn, DestName, DestChan, outputs)
+	}
+
 }
 
-func timeZeroParse(inputConn *net.UDPConn, Dest interface{}, outputs []string) {
+func timeZeroParse(inputConn *net.UDPConn, DestName []string, DestChan []chan tracks.SRI_Track, outputs []string) {
 	//parses TLLX messages and call output function to marshal and send
 	//Read from UDP into buffer
 	message := make([]byte, 32800)
-
-	DestList := Dest.(Destinations)
 
 	n, _, err := inputConn.ReadFromUDP(message)
 	if err != nil {
@@ -83,93 +53,90 @@ func timeZeroParse(inputConn *net.UDPConn, Dest interface{}, outputs []string) {
 	log.WithField("nBytes", n).Debug("read message")
 	if n > 0 {
 		// parse the incoming message
-		input := string(message)		
-		
+		input := string(message)
+
 		tllxSentences := strings.Split(input, "$PMX")
-		
+
 		for _, sentence := range tllxSentences {
-				if sentence == "" || !strings.Contains(sentence, "TLLX") {
-					log.WithField("sentence", sentence).Debug("skipping sentence")
-					continue
-				}	
-				// Example TLLX sentence:
-				// $PMXS,TLLX,006,2819.5423,N,08041.2505,W,0.3,26.1,01,T,140818,143926.05*4F	
-				log.WithField("sentence", sentence).Debug("parsing TLLX sentence")
-				reader := csv.NewReader(strings.NewReader(sentence))
-				line, err := reader.Read()
-				if err != nil {
-					return 
-				}	
-				log.WithField("csvLine", line).Debug("read the csv input")	
-				if len(line) < 13 {
-					reason := "read incomplete TLLX sentence"
-					log.WithField("sentence", sentence).Info(reason)
-					return 
-				}
-				lat, err := convertLatitude(line[3], line[4])
-				if err != nil {
-					return 
-				}	
-				long, err := convertLongitude(line[5], line[6])
-				if err != nil {
-					return 
-				}	
-				speed, err := convertKnotsToKmh(line[7])
-				if err != nil {
-					return
-				}	
-				h, err := strconv.ParseFloat(line[8], 32)
-				if err != nil {
-					return 
-				}
-				heading := float32(h)	
-				deviceName := line[9] 	
-				///confidence, err := convertTargetStatusToConfidence(line[10])	//removed for further evaluation on how this should be calculated
-				if err != nil {
-					return 
-				}	
-				messageTime, err := parseTime(line[11], line[12])
-				if err != nil {
-					return 
-				}
-
-
-				for i := range outputs {
-					o := outputs[i] 
-    			    data  := SRI_Track{
-    			            DeviceID:         deviceName,
-				            Latitude:         lat,
-							Longitude:        long,
-							Altitude:         0.0,
-				            Velocity:         speed,
-				            Heading:          heading,
-							ThreatLevel:     "unkown",
-							TimeNow:		 messageTime,
-    			        	Classification:  "Boat",
-    			            output:           o,                 
-    			    }
-					//find buffer name  of destination thats the same as outputs array
-					for i := range DestList.destinationChan{
-						
-						if DestList.destinationChan[i].Name == o {
-							//write tllx to channel
-							DestList.destinationChan[i].Channel <- data
-							break //to prevent a destination name from being searched endlessly
-						}
-						
-					}
-				
+			if sentence == "" || !strings.Contains(sentence, "TLLX") {
+				log.WithField("sentence", sentence).Debug("skipping sentence")
+				continue
+			}
+			// Example TLLX sentence:
+			// $PMXS,TLLX,006,2819.5423,N,08041.2505,W,0.3,26.1,01,T,140818,143926.05*4F
+			log.WithField("sentence", sentence).Debug("parsing TLLX sentence")
+			reader := csv.NewReader(strings.NewReader(sentence))
+			line, err := reader.Read()
+			if err != nil {
+				return
+			}
+			log.WithField("csvLine", line).Debug("read the csv input")
+			if len(line) < 13 {
+				reason := "read incomplete TLLX sentence"
+				log.WithField("sentence", sentence).Info(reason)
+				return
+			}
+			lat, err := convertLatitude(line[3], line[4])
+			if err != nil {
+				return
+			}
+			long, err := convertLongitude(line[5], line[6])
+			if err != nil {
+				return
+			}
+			speed, err := convertKnotsToKmh(line[7])
+			if err != nil {
+				return
+			}
+			h, err := strconv.ParseFloat(line[8], 32)
+			if err != nil {
+				return
+			}
+			heading := float32(h)
+			deviceName := line[9]
+			///confidence, err := convertTargetStatusToConfidence(line[10])	//removed for further evaluation on how this should be calculated
+			if err != nil {
+				return
+			}
+			messageTime, err := parseTime(line[11], line[12])
+			if err != nil {
+				return
 			}
 
+			for i := range outputs {
+				o := outputs[i]
+				data := tracks.SRI_Track{
+					DeviceID:       deviceName,
+					Latitude:       lat,
+					Longitude:      long,
+					Altitude:       0.0,
+					Velocity:       speed,
+					Heading:        heading,
+					ThreatLevel:    "unkown",
+					TimeNow:        messageTime,
+					Classification: "Boat",
+					Output:         o,
+				}
+				//find buffer name  of destination thats the same as outputs array
+				for i := range DestName {
+
+					if DestName[i] == o {
+						//write tllx to channel
+						DestChan[i] <- data
+						break //to prevent a destination name from being searched endlessly
+					}
+
+				}
+
+			}
 
 		}
 	}
 }
 
-
 //sets up UDP listener
-func udpListener(udpAddress *net.UDPAddr, wg *sync.WaitGroup)(*net.UDPConn, error ){
-	inputConn, err:= net.ListenUDP("udp", udpAddress)
+func udpListener(udpAddress *net.UDPAddr, wg *sync.WaitGroup) (*net.UDPConn, error) {
+	inputConn, err := net.ListenUDP("udp", udpAddress)
 	if err != nil {
 		{
 			for i := 0; i < 10; i++ {
@@ -182,7 +149,7 @@ func udpListener(udpAddress *net.UDPAddr, wg *sync.WaitGroup)(*net.UDPConn, erro
 		}
 		if inputConn == nil {
 			defer wg.Done()
-			return nil, errors.Errorf("unable to connect to input address %s",  udpAddress)
+			return nil, errors.Errorf("unable to connect to input address %s", udpAddress)
 		}
 	}
 	log.WithField("inputAddr", udpAddress).Info("listening for input messages over UDP")
@@ -245,7 +212,7 @@ func convertLongitude(value, direction string) (float32, error) {
 	if direction == "W" {
 		decimalDegrees = -decimalDegrees
 	}
-	return float32(decimalDegrees),nil
+	return float32(decimalDegrees), nil
 
 }
 
@@ -256,7 +223,7 @@ func convertKnotsToKmh(knots string) (float32, error) {
 		return 0, errors.Wrapf(err, "unable to parse knots value %s as a float", knots)
 	}
 
-	return float32(k) , nil
+	return float32(k), nil
 }
 
 //TODO seems like I could come up with something smarter than this

@@ -75,28 +75,3 @@ type Measurement struct {
 	Units string  `xml:"Units,attr"`
 	Value float32 `xml:",chardata"`
 }
-//Destinations holds the array of Destinations to be searched thorough to dynamically assign locations to different buffers
-type Destinations struct {
-	destinationChan []destinationChan
-}
-
-type destinationChan struct {
-	Name  		  string
-	Channel 	  chan 		 SRI_Track
-
-} 
-
-type SRI_Track struct{
-	DeviceID		string
-	TargetID		int
-	Latitude		float32
-	Longitude		float32
-	Altitude		float32
-	Velocity		float32
-	Heading			float32
-	ThreatLevel		string
-	TimeNow			*time.Time
-	Classification	string
-	output			[]string
-	
-}

@@ -2,7 +2,6 @@ package witness
 
 import (
 	"encoding/xml"
-	"time"
 )
 
 const (
@@ -84,30 +83,4 @@ type Measurement struct {
 type UpdateTime struct {
 	Zone string `xml:"Zone,attr"`
 	Time string `xml:",chardata"`
-}
-
-//Destinations holds the array of Destinations to be searched thorough to dynamically assign locations to different buffers
-type Destinations struct {
-	destinationChan []destinationChan
-}
-
-type destinationChan struct {
-	Name  		  string
-	Channel 	  chan 		 SRI_Track
-
-} 
-
-type SRI_Track struct{
-	DeviceID		string
-	TrackID			int
-	Latitude		float32
-	Longitude		float32
-	Altitude		float32
-	Velocity		float32
-	Heading			float32
-	ThreatLevel		string
-	TimeNow			*time.Time
-	Classification	string
-	output			[]string
-	
 }

@@ -1,17 +1,19 @@
 package witness
 
 import (
-	"net"
 	"encoding/xml"
-	"time"
+	"net"
 	"sync"
+	"time"
+
+	"go-fusionEngine/tracks"
 
 	log "github.com/sirupsen/logrus"
 )
 
-func WitnessConn(destAddr string, destName string, logLevel string, Dest interface{}, wg *sync.WaitGroup) {
+func WitnessConn(destAddr string, destName string, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, wg *sync.WaitGroup) {
 	// called by ConfigReader
-	DestList := Dest.(Destinations)
+
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -24,25 +26,24 @@ func WitnessConn(destAddr string, destName string, logLevel string, Dest interfa
 	if err != nil {
 		log.WithError(err).WithField("outputAddress", destAddr).Fatal("unable to create listener at output address")
 	}
-	
+
 	defer outputListener.Close()
 
 	outputChan := make(chan net.Conn)
 
 	go outputConnections(outputListener, outputChan)
-	
 
-	conn := <- outputChan
-	//TODO should identifying the destination channel be in, is nesting for loops in infinite for loops a bad idea???? 
-	for i := range DestList.destinationChan{
-		if DestList.destinationChan[i].Name == destName{
-			channel := DestList.destinationChan[i].Channel
-			name := DestList.destinationChan[i].Name
+	conn := <-outputChan
+	//TODO should identifying the destination channel be in, is nesting for loops in infinite for loops a bad idea????
+	for i := range DestName {
+		if DestName[i] == destName {
+			channel := DestChan[i]
+
 			time := time.Now().Format("2006-01-02T15:04:05.000")
 			for {
-				line, ok :=  <- channel 
+				line, ok := <-channel
 				if !ok {
-					log.WithField("unable to read from Channel %s", name)
+					log.WithField("unable to read from Channel %s", DestName[i])
 				}
 				t := DeviceDetectionReport{
 					// TODO evaluate the hard-coded values here
@@ -60,7 +61,7 @@ func WitnessConn(destAddr string, destName string, logLevel string, Dest interfa
 						// For now, we're making a single DeviceDetectionReport, with a single Target for each track that we read in
 						Target: []Target{
 							{
-								ID:             line.TrackID,
+								ID:             int(line.TrackID),
 								Classification: "Aeroplane",
 								Confidence:     "High",
 								Heading: Measurement{
@@ -115,21 +116,18 @@ func WitnessConn(destAddr string, destName string, logLevel string, Dest interfa
 					continue
 				}
 			}
-		
+
 		}
 	}
 	defer conn.Close()
 	defer wg.Done()
 }
 
-
-func outputConnections(outputListener net.Listener, outputConn chan net.Conn){
-for {
-	conn, err := outputListener.Accept()
-		if err == nil{
+func outputConnections(outputListener net.Listener, outputConn chan net.Conn) {
+	for {
+		conn, err := outputListener.Accept()
+		if err == nil {
 			outputConn <- conn
 		}
 	}
 }
-
-
