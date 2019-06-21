@@ -7,10 +7,10 @@ import (
 	"os"
 	"sync"
 
-	"commandBridge"
-	"echodyne"
-	"timeZero"
-	"witness"
+	"go-fusionEngine/commandBridge"
+	"go-fusionEngine/echodyne"
+	"go-fusionEngine/timeZero"
+	"go-fusionEngine/witness"
 
 	log "github.com/sirupsen/logrus"
 )

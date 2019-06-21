@@ -66,7 +66,6 @@ type Destination struct {
 	DestPort string `xml:"Port"`
 }
 
-var Dest []interface{}
 var DestName []string
 var DestChan []chan tracks.SRI_Track
 
