@@ -21,12 +21,7 @@ var bearing, pitch, lat0, lon0, alt0 float32
 var deviceIP string
 var logLevel string
 
-<<<<<<< HEAD
-func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, outputs []string, scripts []string, wg *sync.WaitGroup) {
-=======
-//Listener sets up a connection with the echodyne radar command port and sends setup sctipts
-func Listener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, Dest interface{}, outputs []string, scripts []string, wg *sync.WaitGroup) {
->>>>>>> 96b11d58e3e2d32a9098c01154d8e2b1c0d439d9
+func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
 	// set up log
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
@@ -44,13 +39,8 @@ func Listener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel strin
 		log.WithField("RadarAddr", radarAddr).Fatal("unable to connect to radar")
 	}
 
-<<<<<<< HEAD
-	for _ = range scripts {
-		i := 0
-=======
 	for i := range scripts {
 
->>>>>>> 96b11d58e3e2d32a9098c01154d8e2b1c0d439d9
 		m := []byte(scripts[i])
 		_, err := lc.Write(m)
 		if err != nil {
@@ -74,16 +64,12 @@ func Listener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel strin
 	}
 	lc.Close()
 	//now that the radar has been started with the correct scripts set up the track packet listener
-	go echoTracks(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, outputs, DestName, DestChan, wg)
+	go echoTracks(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, DestName, DestChan)
+	go echoStatus(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, DestName, DestChan, scripts, wg)
 }
 
 //sets up connection with "track" port, parses messages from radar and writes to output channels
-func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, outputs []string, DestName []string, DestChan []chan tracks.SRI_Track, wg *sync.WaitGroup) {
-}
-	
-
-//sets up connection with "track" port, parses messages from radar and writes to output channels
-func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, outputs []string, Dest interface{}, wg *sync.WaitGroup) {
+func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track) {
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -92,7 +78,6 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 		log.SetLevel(l)
 	}
 
-	DestList := Dest.(Destinations)
 	//connect to the radars track port to recieve the track sentences
 	radarAddr := deviceIP + ":29982"
 	lc, err := net.Dial("tcp", radarAddr)
@@ -234,18 +219,12 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 			// TODO currently setting the update time to current time, in the local time zone - is this correct?
 			currentTime := time.Now()
 			deviceName := deviceIP
-			// trackId := rand.Intn(1 - 9999)
-			for i := range outputs {
-				o := outputs[i]
-				data := tracks.SRI_Track{
-					DeviceID: deviceName,
-					// TrackID:        trackId, //TODO effectivly get a track ID for echodyne tracks????
 
-			for i := range outputs {
-				o := outputs[i]
-				data := SRI_Track{
+			for i := range DestName {
+				o := DestName[i]
+				data := tracks.SRI_Track{
 					DeviceID:       deviceName,
-					TrackID:        rand.Intn(1 - 9999), //TODO effectivly get a track ID for echodyne tracks????
+					TrackID:        int16(t.id),
 					Latitude:       float32(lat),
 					Longitude:      float32(lon),
 					Altitude:       float32(height),
@@ -260,17 +239,31 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 				for i := range DestName {
 
 					if DestName[i] == o {
-				for i := range DestList.destinationChan {
+						for i := range DestList.destinationChan {
 
-					if DestList.destinationChan[i].Name == o {
-						//write tllx to channel
-						DestChan[i] <- data
-						break //to prevent a destination name from being searched endlessly
+							if DestList.destinationChan[i].Name == o {
+								//write tllx to channel
+								DestChan[i] <- data
+								break //to prevent a destination name from being searched endlessly
+							}
+
+						}
 					}
-
 				}
 			}
+
 		}
 	}
-	wg.Done()
+}
+
+func echoStatus(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
+	// monitors the "status port" of the echodyne radar, if any error is sent it calls EchodyneLister() to re-start radar
+	//also produces the heartbeat to visually see connection status in GUI, other than that stuff
+	radarAddr := deviceIP + "29979" //status port
+	s, err := net.Dial("tcp", radarAddr)
+	if err != nil {
+		log.WithField("error connecting with echodyne radar %s on the status port", deviceIP)
+	}
+	list := net.Listener(s)
+
 }
