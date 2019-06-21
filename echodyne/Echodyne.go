@@ -239,9 +239,9 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 				for i := range DestName {
 
 					if DestName[i] == o {
-						for i := range DestList.destinationChan {
+						for i := range DestName {
 
-							if DestList.destinationChan[i].Name == o {
+							if DestName[i] == o {
 								//write tllx to channel
 								DestChan[i] <- data
 								break //to prevent a destination name from being searched endlessly
@@ -266,4 +266,37 @@ func echoStatus(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel str
 	}
 	list := net.Listener(s)
 
+	r := bufio.NewReaderSize(s, 2600)
+	echoPacket := make([]byte, 2600)
+	//Continuously reads from connection
+	for {
+		_, err := r.Read(echoPacket)
+		if err != nil {
+			log.WithField("RadarAddr", radarAddr).Fatal("could not read radar packets")
+		}
+		trackTag := echoPacket[0:12]
+		if string(trackTag) != "<syststatus>" {
+			log.WithField("Invalid track packet from %s", radarAddr)
+		}
+		echoPacketTrim := echoPacket[12:]
+
+		// packet header is 24 bytes
+		packetHeaderBytes := echoPacketTrim[0:24]
+		
+		// each data block is 232 bytes
+		packetDataBlocks := echoPacketTrim[24:]
+
+		buf := bytes.NewReader(packetDataBlocks[24:28]
+		err = binary.Read(buf, binary.LittleEndian, &status)
+			if err != nil {
+				log.Error("binary.Read failed:", err)
+			}
+			log.Debugf(" in the header == %d\n", )
+
+			var ok uint32
+			ok = 5
+			// 5 is the uint32 of SWT which is the mode that should be activated by EchoListener function when scripts are run keep in mind all start up scripts need to be present in the config file 
+			if status != ok{
+				go EchodyneListener(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, DestName, DestChan, scripts, wg)
+			}
 }
