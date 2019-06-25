@@ -15,7 +15,7 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestName []string, DestChan []chan tracks.SRI_Track, wg *sync.WaitGroup) {
+func TZConn(logLevel, sourceIP, sourcePort string, outputs []string, DestName []string, DestChan []chan tracks.SRI_Track, wg *sync.WaitGroup) {
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -24,7 +24,7 @@ func TZConn(logLevel, deviceIP, devicePort string, outputs []string, DestName []
 		log.SetLevel(l)
 	}
 	//set up listener and buffer, read from buffer and call timeZeroParse
-	inputAddr := deviceIP + ":" + devicePort
+	inputAddr := sourceIP + ":" + sourcePort
 	udpAddress, err := net.ResolveUDPAddr("udp", inputAddr)
 	if err != nil {
 		log.WithError(err).Fatal("unable to resolve UDP address")
@@ -93,7 +93,7 @@ func timeZeroParse(inputConn *net.UDPConn, DestName []string, DestChan []chan tr
 				return
 			}
 			heading := float32(h)
-			deviceName := line[9]
+			sourceName := line[9]
 			///confidence, err := convertTargetStatusToConfidence(line[10])	//removed for further evaluation on how this should be calculated
 			if err != nil {
 				return
@@ -106,7 +106,7 @@ func timeZeroParse(inputConn *net.UDPConn, DestName []string, DestChan []chan tr
 			for i := range outputs {
 				o := outputs[i]
 				data := tracks.SRI_Track{
-					DeviceID:       deviceName,
+					SourceID:       sourceName,
 					Latitude:       lat,
 					Longitude:      long,
 					Altitude:       0.0,

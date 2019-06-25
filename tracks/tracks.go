@@ -6,7 +6,7 @@ import (
 
 //data that gets written and mashalled by output connections
 type SRI_Track struct {
-	DeviceID       string
+	SourceID       string
 	TrackID        int16
 	Latitude       float32
 	Longitude      float32

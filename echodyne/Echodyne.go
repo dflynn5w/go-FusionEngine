@@ -18,10 +18,10 @@ import (
 )
 
 var bearing, pitch, lat0, lon0, alt0 float32
-var deviceIP string
+var sourceIP string
 var logLevel string
 
-func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
+func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, SourceName, sourceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
 	// set up log
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
@@ -32,7 +32,7 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLev
 	}
 
 	//radar connection function calls radar, sends set up scripts and waits for the  "OK" response sets up <tracktrack> connection
-	radarAddr := deviceIP + ":23"
+	radarAddr := sourceIP + ":23"
 	// set up connections and listen for packtets back
 	lc, err := net.Dial("tcp", radarAddr)
 	if err != nil {
@@ -58,18 +58,18 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLev
 		trackTag := echoPacket[0:2]
 		// confirm the script ran and returned  'OK'
 		if "ok" != string(trackTag[0:12]) {
-			log.WithField("unsucessful attempt to run the startup scripts on %s", deviceIP)
+			log.WithField("unsucessful attempt to run the startup scripts on %s", sourceIP)
 		}
 
 	}
 	lc.Close()
 	//now that the radar has been started with the correct scripts set up the track packet listener
-	go echoTracks(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, DestName, DestChan)
-	go echoStatus(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, DestName, DestChan, scripts, wg)
+	go echoTracks(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan)
+	// go echoStatus(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, scripts, wg)
 }
 
 //sets up connection with "track" port, parses messages from radar and writes to output channels
-func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, deviceIP string, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track) {
+func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, sourceName string, sourceIP string, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track) {
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -79,7 +79,7 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 	}
 
 	//connect to the radars track port to recieve the track sentences
-	radarAddr := deviceIP + ":29982"
+	radarAddr := sourceIP + ":29982"
 	lc, err := net.Dial("tcp", radarAddr)
 	if err != nil {
 		log.WithField("RadarAddr", radarAddr).Fatal("unable to connect to radar")
@@ -218,12 +218,11 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 
 			// TODO currently setting the update time to current time, in the local time zone - is this correct?
 			currentTime := time.Now()
-			deviceName := deviceIP
 
 			for i := range DestName {
 				o := DestName[i]
 				data := tracks.SRI_Track{
-					DeviceID:       deviceName,
+					SourceID:       sourceName,
 					TrackID:        int16(t.id),
 					Latitude:       float32(lat),
 					Longitude:      float32(lon),
@@ -256,47 +255,47 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 	}
 }
 
-func echoStatus(bearing, pitch, lat0, lon0, alt0 float32, deviceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
-	// monitors the "status port" of the echodyne radar, if any error is sent it calls EchodyneLister() to re-start radar
-	//also produces the heartbeat to visually see connection status in GUI, other than that stuff
-	radarAddr := deviceIP + "29979" //status port
-	s, err := net.Dial("tcp", radarAddr)
-	if err != nil {
-		log.WithField("error connecting with echodyne radar %s on the status port", deviceIP)
-	}
-	list := net.Listener(s)
+// func echoStatus(bearing, pitch, lat0, lon0, alt0 float32, souceName, sourceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
+// 	// monitors the "status port" of the echodyne radar, if any error is sent it calls EchodyneLister() to re-start radar
+// 	//also produces the heartbeat to visually see connection status in GUI, other than that stuff
+// 	radarAddr := sourceIP + "29979" //status port
+// 	s, err := net.Dial("tcp", radarAddr)
+// 	if err != nil {
+// 		log.WithField("error connecting with echodyne radar %s on the status port", sourceIP)
+// 	}
+// 	list := net.Listener(s)
 
-	r := bufio.NewReaderSize(s, 2600)
-	echoPacket := make([]byte, 2600)
-	//Continuously reads from connection
-	for {
-		_, err := r.Read(echoPacket)
-		if err != nil {
-			log.WithField("RadarAddr", radarAddr).Fatal("could not read radar packets")
-		}
-		trackTag := echoPacket[0:12]
-		if string(trackTag) != "<syststatus>" {
-			log.WithField("Invalid track packet from %s", radarAddr)
-		}
-		echoPacketTrim := echoPacket[12:]
+// 	r := bufio.NewReaderSize(s, 2600)
+// 	echoPacket := make([]byte, 2600)
+// 	//Continuously reads from connection
+// 	for {
+// 		_, err := r.Read(echoPacket)
+// 		if err != nil {
+// 			log.WithField("RadarAddr", radarAddr).Fatal("could not read radar packets")
+// 		}
+// 		trackTag := echoPacket[0:12]
+// 		if string(trackTag) != "<syststatus>" {
+// 			log.WithField("Invalid track packet from %s", radarAddr)
+// 		}
+// 		echoPacketTrim := echoPacket[12:]
 
-		// packet header is 24 bytes
-		packetHeaderBytes := echoPacketTrim[0:24]
-		
-		// each data block is 232 bytes
-		packetDataBlocks := echoPacketTrim[24:]
+// 		// packet header is 24 bytes
+// 		packetHeaderBytes := echoPacketTrim[0:24]
 
-		buf := bytes.NewReader(packetDataBlocks[24:28]
-		err = binary.Read(buf, binary.LittleEndian, &status)
-			if err != nil {
-				log.Error("binary.Read failed:", err)
-			}
-			log.Debugf(" in the header == %d\n", )
+// 		// each data block is 232 bytes
+// 		packetDataBlocks := echoPacketTrim[24:]
 
-			var ok uint32
-			ok = 5
-			// 5 is the uint32 of SWT which is the mode that should be activated by EchoListener function when scripts are run keep in mind all start up scripts need to be present in the config file 
-			if status != ok{
-				go EchodyneListener(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, DestName, DestChan, scripts, wg)
-			}
-}
+// 		buf := bytes.NewReader(packetDataBlocks[24:28]
+// 		err = binary.Read(buf, binary.LittleEndian, &status)
+// 			if err != nil {
+// 				log.Error("binary.Read failed:", err)
+// 			}
+// 			log.Debugf(" in the header == %d\n", )
+
+// 			var ok uint32
+// 			ok = 5
+// 			// 5 is the uint32 of SWT which is the mode that should be activated by EchoListener function when scripts are run keep in mind all start up scripts need to be present in the config file
+// 			if status != ok{
+// 				go EchodyneListener(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, outputs, scripts, &wg)
+// 			}
+// }

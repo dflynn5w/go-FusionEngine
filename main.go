@@ -3,12 +3,12 @@ package main
 import (
 	"encoding/xml"
 	"fmt"
+	"go-fusionEngine/echodyne"
 	"go-fusionEngine/tracks"
 	"io/ioutil"
 	"sync"
 
 	"go-fusionEngine/commandBridge"
-	"go-fusionEngine/echodyne"
 	"go-fusionEngine/timeZero"
 	"go-fusionEngine/witness"
 
@@ -25,14 +25,15 @@ the relevant functions with seperate go routines that initate the processes of r
 //SFEConfig is the struct used to interpret the xml config file for each unique instalation
 type SFEConfig struct {
 	xml.Name         `xml:"SFEConfig"`
-	Device           []Device
+	Source           []Source
 	Destination      []Destination
 	InstallationSite string `xml:"InstilationSite"`
 }
 
-//Device contains all the inputs relevant data
-type Device struct {
-	DeviceType DeviceType
+//Source contains all the inputs relevant data
+type Source struct {
+	SourceName string
+	SourceType SourceType
 	Location   Location
 	Outputs    []string `xml:"Outputs"`
 	IP         string   `xml:"IP"`
@@ -51,8 +52,8 @@ type Location struct {
 	Pitch     float32 `xml:"Pitch"`
 }
 
-//DeviceType is the identifies the device on the network node
-type DeviceType struct {
+//SourceType is the identifies the source on the network node
+type SourceType struct {
 	Model           string `xml:"Model"`
 	SerialNumber    string `xml:"SerialNumber"`
 	FirmwareVersion string `xml:"FirmwareVersion"`
@@ -114,37 +115,38 @@ func main() {
 
 	}
 
-	wg.Add(len(config.Device))
+	wg.Add(len(config.Source))
 
 	fmt.Println(config)
-	//for each device in file parse the device variables and define them
-	for i := range config.Device {
-		deviceIP := config.Device[i].IP
-		devicePort := config.Device[i].Port
-		deviceType := config.Device[i].DeviceType.Model
-		//deviceAddr := config.Device[i].IP + ":" + config.Device[i].Port 		//for use in the future currently not used calling functions.
-		lat0 := config.Device[i].Location.Latitude
-		lon0 := config.Device[i].Location.Longitude
-		alt0 := config.Device[i].Location.Altitude
-		bearing := config.Device[i].Location.Bearing
-		pitch := config.Device[i].Location.Pitch
-		scripts := config.Device[i].Parameters
-		outputs := config.Device[i].Outputs
-		//deviceType switch that calls specific connection functions based on device typegit
+	//for each source in file parse the source variables and define them
+	for i := range config.Source {
+		sourceIP := config.Source[i].IP
+		sourcePort := config.Source[i].Port
+		sourceType := config.Source[i].sourceType.Model
+		sourceAddr := config.Source[i].IP + ":" + config.Source[i].Port //for use in the future currently not used calling functions.
+		lat0 := config.Source[i].Location.Latitude
+		lon0 := config.Source[i].Location.Longitude
+		alt0 := config.Source[i].Location.Altitude
+		bearing := config.Source[i].Location.Bearing
+		pitch := config.Source[i].Location.Pitch
+		scripts := config.Source[i].Parameters
+		outputs := config.Source[i].Outputs
+		sourceName := config.Source[i].sourceName
+		//sourceType switch that calls specific connection functions based on source type
 
-		switch deviceType {
+		switch sourceType {
 		case "EchoGaurd":
-			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, deviceIP, logLevel, DestName, DestChan, outputs, scripts, &wg)
+			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, outputs, scripts, &wg)
 		case "Furuno":
 			fmt.Println("furuno called") //TODO method to call to sart furuno radar
 		case "TimeZero":
-			go timeZero.TZConn(logLevel, deviceIP, devicePort, outputs, DestName, DestChan, &wg)
+			go timeZero.TZConn(logLevel, sourceIP, sourcePort, outputs, DestName, DestChan, &wg)
 		case "SickLasers":
 			fmt.Println("still need to write the sick laser coonection") // TODO Method for sick lasers
 		case "DroneWatcher":
 			fmt.Println("still need to write the dronewatcher") //TODO method for detect dronewatcher, dont any documentation
 		default:
-			log.WithField("unknown device in Configuration file, Please check the spelling of your device field for %s", deviceType)
+			log.WithField("unknown source in Configuration file, Please check the spelling of your source field for %s", sourceType)
 		}
 	}
 	// need to put a wait functions Here for all of the outputs so the program doesnt just call all go routines the quit

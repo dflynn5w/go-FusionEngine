@@ -61,8 +61,6 @@ func StartCB(destAddr, destName, logLevel string, DestName []string, DestChan []
 
 				heading := line.Heading
 
-				deviceName := line.DeviceID
-
 				messageTime := line.TimeNow
 
 				targetParams := []TargetParameter{
@@ -80,7 +78,7 @@ func StartCB(destAddr, destName, logLevel string, DestName []string, DestChan []
 
 				t := DeviceDetectionRecord{
 					DeviceIdentification{
-						DeviceName:     deviceName,
+						DeviceName:     line.SourceID,
 						DeviceCategory: "Sensor",
 						DeviceType:     "WADS",
 					},

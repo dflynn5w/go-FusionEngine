@@ -51,7 +51,7 @@ func WitnessConn(destAddr string, destName string, logLevel string, DestName []s
 					SecurityClassification: "Unclassified",
 					DeviceDetectionRecord: DeviceDetectionRecord{
 						DeviceIdentification: DeviceIdentification{
-							DeviceName:     line.DeviceID,
+							DeviceName:     line.SourceID,
 							DeviceCategory: DeviceCategorySensor,
 							DeviceType:     "STS-1400 Radar",
 							SerialNumber:   "0703-0000",
