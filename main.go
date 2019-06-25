@@ -3,17 +3,17 @@ package main
 import (
 	"encoding/xml"
 	"fmt"
-	"go-fusionEngine/echodyne"
-	"go-fusionEngine/tracks"
 	"io/ioutil"
 	"sync"
 
-	"go-fusionEngine/commandBridge"
-	"go-fusionEngine/timeZero"
-	"go-fusionEngine/witness"
+	"go-SRIfusionEngine/commandBridge"
+	"go-SRIfusionEngine/echodyne"
+	"go-SRIfusionEngine/timeZero"
+	"go-SRIfusionEngine/tracks"
+	"go-SRIfusionEngine/witness"
 
-	log "github.com/sirupsen/logrus"
-	//log "go-fusionEngine/github.com/sirupsen/logrus"
+	//log "github.com/sirupsen/logrus"
+	log "go-SRIfusionEngine/sirupsen/logrus"
 )
 
 /*//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -132,24 +132,20 @@ func main() {
 		scripts := config.Source[i].Parameters
 		outputs := config.Source[i].Outputs
 		sourceName := config.Source[i].SourceName
-		//sourceType switch that calls specific connection functions based on source type
 
+		//sourceType switch that calls specific connection functions based on source type
 		switch sourceType {
 		case "EchoGaurd":
 			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, scripts, &wg)
-		case "Furuno":
-			fmt.Println("furuno called") //TODO method to call to sart furuno radar
 		case "TimeZero":
 			go timeZero.TZConn(logLevel, sourceIP, sourcePort, outputs, DestName, DestChan, &wg)
-		case "SickLasers":
-			fmt.Println("still need to write the sick laser coonection") // TODO Method for sick lasers
 		case "DroneWatcher":
 			fmt.Println("still need to write the dronewatcher") //TODO method for detect dronewatcher, dont any documentation
 		default:
 			log.WithField("unknown source in Configuration file, Please check the spelling of your source field for %s", sourceType)
 		}
 	}
-	// need to put a wait functions Here for all of the outputs so the program doesnt just call all go routines the quit
+	// need to put a wait functions Here for all of the outputs so the program doesnt just call all go routines then quit
 	wg.Wait()
 
 }
