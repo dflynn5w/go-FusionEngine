@@ -122,8 +122,8 @@ func main() {
 	for i := range config.Source {
 		sourceIP := config.Source[i].IP
 		sourcePort := config.Source[i].Port
-		sourceType := config.Source[i].sourceType.Model
-		sourceAddr := config.Source[i].IP + ":" + config.Source[i].Port //for use in the future currently not used calling functions.
+		sourceType := config.Source[i].SourceType.Model
+		// sourceAddr := config.Source[i].IP + ":" + config.Source[i].Port //for use in the future currently not used calling functions.
 		lat0 := config.Source[i].Location.Latitude
 		lon0 := config.Source[i].Location.Longitude
 		alt0 := config.Source[i].Location.Altitude
@@ -131,12 +131,12 @@ func main() {
 		pitch := config.Source[i].Location.Pitch
 		scripts := config.Source[i].Parameters
 		outputs := config.Source[i].Outputs
-		sourceName := config.Source[i].sourceName
+		sourceName := config.Source[i].SourceName
 		//sourceType switch that calls specific connection functions based on source type
 
 		switch sourceType {
 		case "EchoGaurd":
-			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, outputs, scripts, &wg)
+			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, scripts, &wg)
 		case "Furuno":
 			fmt.Println("furuno called") //TODO method to call to sart furuno radar
 		case "TimeZero":

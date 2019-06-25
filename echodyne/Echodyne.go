@@ -21,7 +21,7 @@ var bearing, pitch, lat0, lon0, alt0 float32
 var sourceIP string
 var logLevel string
 
-func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, SourceName, sourceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
+func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, sourceName, sourceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
 	// set up log
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
