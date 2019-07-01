@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"go-SRIfusionEngine/tracks"
 	"math"
 	"net"
@@ -114,7 +115,7 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 			log.Error("binary.Read failed:", err)
 		}
 		log.Debugf("nTracks in the header == %d\n", nTracks)
-
+		c := 0
 		// read in each Active Track Data Block (128 bytes)
 		var startIndex int
 		for i := 0; i < int(nTracks); i++ {
@@ -250,7 +251,8 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 					}
 				}
 			}
-
+			fmt.Printf("%s:%d", sourceName, c)
+			c++
 		}
 	}
 }

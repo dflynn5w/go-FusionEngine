@@ -2,6 +2,7 @@ package witness
 
 import (
 	"encoding/xml"
+	"fmt"
 	"net"
 	"sync"
 	"time"
@@ -32,7 +33,8 @@ func WitnessConn(destAddr string, destName string, logLevel string, DestName []s
 	outputChan := make(chan net.Conn)
 
 	go outputConnections(outputListener, outputChan)
-
+	//initialize counter
+	c := 0
 	conn := <-outputChan
 	//TODO should identifying the destination channel be in, is nesting for loops in infinite for loops a bad idea????
 	for i := range DestName {
@@ -118,8 +120,13 @@ func WitnessConn(destAddr string, destName string, logLevel string, DestName []s
 			}
 
 		}
+		//print the destination name and the number of packets sent
+		fmt.Printf("%s:%d", destName, c)
+		c++
 	}
+
 	defer conn.Close()
+	//If connection closes the wait group gets returned to main
 	defer wg.Done()
 }
 

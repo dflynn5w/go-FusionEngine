@@ -27,7 +27,7 @@ func TestSFEConfigStruct(t *testing.T) {
 					"Witness 1",
 				},
 				IP:   "127.0.0.1",
-				Port: "29982",
+				Port: "29982",git co
 			},
 			Source{
 				SourceName: "Echodyne 2",

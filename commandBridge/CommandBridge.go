@@ -2,6 +2,7 @@ package commandBridge
 
 import (
 	"encoding/xml"
+	"fmt"
 	"net"
 	"sync"
 	"time"
@@ -33,8 +34,9 @@ func StartCB(destAddr, destName, logLevel string, DestName []string, DestChan []
 
 	// this function runs in a separate goroutine, so that we are always listening for Command Bridge to connect
 	go acceptOutputConnection(outputListener, outputConnections)
+	//initialize counter for GUI
+	c := 0
 
-	//TODO should identifying the destination channel that this thread needs to read from
 	conn := <-outputConnections
 	for i := range DestName {
 		if DestName[i] == destName {
@@ -142,8 +144,12 @@ func StartCB(destAddr, destName, logLevel string, DestName []string, DestChan []
 				log.WithError(err).WithField("unable to send channel reader and witness connection to marshalling function from %s", outputAddr)
 			}
 		}
-
+		//Prints the device name with the number of Packets sent to command Bridge
+		fmt.Printf("%s:%d", destName, c)
+		c++
 	}
+
+	//If connection closes the wait group gets returned to main
 	defer wg.Done()
 }
 

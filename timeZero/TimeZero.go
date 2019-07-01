@@ -3,6 +3,7 @@ package timeZero
 import (
 	"bytes"
 	"encoding/csv"
+	"fmt"
 	"net"
 	"strconv"
 	"strings"
@@ -15,7 +16,7 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-func TZConn(logLevel, sourceIP, sourcePort string, outputs []string, DestName []string, DestChan []chan tracks.SRI_Track, wg *sync.WaitGroup) {
+func TZConn(logLevel, sourceIP, sourcePort, sourceName string, outputs []string, DestName []string, DestChan []chan tracks.SRI_Track, wg *sync.WaitGroup) {
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -34,20 +35,20 @@ func TZConn(logLevel, sourceIP, sourcePort string, outputs []string, DestName []
 		log.WithError(err).WithField("inputAddress", inputAddr).Fatal("unable to create listener at input address")
 	}
 	if inputConn != nil {
-		timeZeroParse(inputConn, DestName, DestChan, outputs)
+		timeZeroParse(inputConn, sourceName, DestName, DestChan, outputs)
 	}
 
 }
 
-func timeZeroParse(inputConn *net.UDPConn, DestName []string, DestChan []chan tracks.SRI_Track, outputs []string) {
+func timeZeroParse(inputConn *net.UDPConn, sourceName string, DestName []string, DestChan []chan tracks.SRI_Track, outputs []string) {
 	//parses TLLX messages and call output function to marshal and send
 	//Read from UDP into buffer
 	message := make([]byte, 32800)
-
 	n, _, err := inputConn.ReadFromUDP(message)
 	if err != nil {
 		log.WithError(err).Debug("unable to read from input connection")
 	}
+	c := 0
 	// trim any leading/trailing null characters
 	message = bytes.Trim(message, "\x00")
 	log.WithField("nBytes", n).Debug("read message")
@@ -129,7 +130,8 @@ func timeZeroParse(inputConn *net.UDPConn, DestName []string, DestChan []chan tr
 				}
 
 			}
-
+			fmt.Printf("%s:%d", sourceName, c)
+			c++
 		}
 	}
 }
