@@ -71,6 +71,7 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, sourceName, sour
 
 //sets up connection with "track" port, parses messages from radar and writes to output channels
 func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0 float32, sourceName string, sourceIP string, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track) {
+
 	l, err := log.ParseLevel(logLevel)
 	if err != nil {
 		log.Error("invalid log-level provided, defaulting to info")
@@ -78,6 +79,8 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 	} else {
 		log.SetLevel(l)
 	}
+
+	time.Sleep(time.Second)
 
 	//connect to the radars track port to recieve the track sentences
 	radarAddr := sourceIP + ":29982"

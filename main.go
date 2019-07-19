@@ -80,8 +80,6 @@ func main() {
 		log.WithError(err).WithField("Unable to Read from the %s file", configFile)
 	}
 
-	fmt.Println(reed)
-
 	//for each destination in file parse and define vars and call function
 	var config SFEConfig
 	_ = xml.Unmarshal(reed, &config)
@@ -117,7 +115,6 @@ func main() {
 
 	wg.Add(len(config.Source))
 
-	fmt.Println(config)
 	//for each source in file parse the source variables and define them
 	for i := range config.Source {
 		sourceIP := config.Source[i].IP
