@@ -130,8 +130,8 @@ func timeZeroParse(inputConn *net.UDPConn, sourceName string, DestName []string,
 				}
 
 			}
-			fmt.Printf("%s:%d", sourceName, c)
 			c++
+			fmt.Printf("%s:%d", sourceName, c)
 		}
 	}
 }

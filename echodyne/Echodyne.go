@@ -39,7 +39,7 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, sourceName, sour
 	if err != nil {
 		log.WithField("RadarAddr", radarAddr).Fatal("unable to connect to radar")
 	}
-
+	//
 	for i := range scripts {
 
 		m := []byte(scripts[i])
@@ -251,16 +251,17 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 					}
 				}
 			}
-			fmt.Printf("%s:%d", sourceName, c)
 			c++
+			fmt.Printf("%s:%d", sourceName, c)
 		}
 	}
 }
 
+//TODO finish status port connection
 // func echoStatus(bearing, pitch, lat0, lon0, alt0 float32, souceName, sourceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
 // 	// monitors the "status port" of the echodyne radar, if any error is sent it calls EchodyneLister() to re-start radar
 // 	//also produces the heartbeat to visually see connection status in GUI, other than that stuff
-// 	radarAddr := sourceIP + "29979" //status port
+// 	radarAddr := sourceIP + ":29979" //status port
 // 	s, err := net.Dial("tcp", radarAddr)
 // 	if err != nil {
 // 		log.WithField("error connecting with echodyne radar %s on the status port", sourceIP)
