@@ -15,7 +15,7 @@
         </Location>
         <Outputs>Witness 1</Outputs>
         <IP>127.0.0.1</IP>
-        <Port></Port>
+        <Port>1234</Port>
         <User></User>
         <Password></Password>
     </Source>

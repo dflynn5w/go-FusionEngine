@@ -8,6 +8,7 @@ import (
 
 	"go-SRIfusionEngine/commandBridge"
 	"go-SRIfusionEngine/echodyne"
+	"go-SRIfusionEngine/sightLogix"
 	"go-SRIfusionEngine/timeZero"
 	"go-SRIfusionEngine/tracks"
 	"go-SRIfusionEngine/witness"
@@ -136,6 +137,8 @@ func main() {
 			go echodyne.EchodyneListener(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, scripts, &wg)
 		case "TimeZero":
 			go timeZero.TZConn(logLevel, sourceIP, sourcePort, sourceName, outputs, DestName, DestChan, &wg)
+		case "SightLogix":
+			go sightLogix.SightLogix(sourceIP, outputs, DestName, DestChan, &wg)
 		case "DroneWatcher":
 			fmt.Println("still need to write the dronewatcher") //TODO method for detect dronewatcher, dont any documentation
 		default:
