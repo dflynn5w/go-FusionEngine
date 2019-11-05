@@ -36,7 +36,7 @@ func StartCB(destAddr, destName, logLevel string, DestName []string, DestChan []
 	go acceptOutputConnection(outputListener, outputConnections)
 	//initialize counter for GUI
 	c := 0
-
+	//TODO fix this, ony ever get one connection of command bridge, need to put in for loop as a case ON LINE 49
 	conn := <-outputConnections
 	for i := range DestName {
 		if DestName[i] == destName {
@@ -45,7 +45,6 @@ func StartCB(destAddr, destName, logLevel string, DestName []string, DestChan []
 			var DefaultMajorAxisLength float32
 			var DefaultMinorAxisLength float32
 			var DefaultMajorAxisAzimuth float32
-
 			for {
 				line, ok := <-channel
 				if !ok {

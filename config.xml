@@ -14,15 +14,15 @@
             <Pitch>0</Pitch>
         </Location>
         <Outputs>Witness 1</Outputs>
-        <IP>127.0.0.1</IP>
-        <Port>1234</Port>
+        <IP>169.254.1.10</IP>
+        <Port></Port>
         <User></User>
         <Password></Password>
     </Source>
     <Destination>
         <DestinationName>Witness 1</DestinationName>
         <DestinationType>Witness</DestinationType>
-        <IP>192.168.11.22</IP>
+        <IP>127.0.0.1</IP>
         <Port>10001</Port>
     <InstilationSite></InstilationSite>
 </SFEConfig>

@@ -39,7 +39,7 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, sourceName, sour
 	if err != nil {
 		log.WithField("RadarAddr", radarAddr).Fatal("unable to connect to radar")
 	}
-	//
+	//Write individual radar setup scripts
 	for i := range scripts {
 
 		m := []byte(scripts[i])
@@ -58,7 +58,7 @@ func EchodyneListener(bearing, pitch, lat0, lon0, alt0 float32, sourceName, sour
 		}
 		trackTag := echoPacket[0:2]
 		// confirm the script ran and returned  'OK'
-		if "ok" != string(trackTag[0:12]) {
+		if "OK" != string(trackTag[0:12]) {
 			log.WithField("unsucessful attempt to run the startup scripts on %s", sourceIP)
 		}
 
@@ -125,6 +125,9 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 			var t echodyneTrack
 			// read in the next 128 bytes
 			activeTrackDataBlock := packetDataBlocks[startIndex : startIndex+128]
+			ak := string(activeTrackDataBlock)
+			fmt.Printf(ak)
+
 			// increment the start index by 128
 			startIndex += 128
 
@@ -223,8 +226,8 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 			// TODO currently setting the update time to current time, in the local time zone - is this correct?
 			currentTime := time.Now()
 
-			for i := range DestName {
-				o := DestName[i]
+			for i,_ := range outputs {
+				o := outputs[i]
 				data := tracks.SRI_Track{
 					SourceID:       sourceName,
 					TrackID:        int16(t.id),
@@ -239,13 +242,10 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 					Output:         o,
 				}
 				//find buffer name  of destination thats the same as outputs array
-				for i := range DestName {
+				for i,_ := range DestName {
 
 					if DestName[i] == o {
-						for i := range DestName {
-
-							if DestName[i] == o {
-								//write tllx to channel
+								//write to channel coresponding to thesame Names
 								DestChan[i] <- data
 								break //to prevent a destination name from being searched endlessly
 							}
@@ -260,7 +260,7 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 	}
 }
 
-//TODO finish status port connection
+// // TODO finish status port connection
 // func echoStatus(bearing, pitch, lat0, lon0, alt0 float32, souceName, sourceIP, logLevel string, DestName []string, DestChan []chan tracks.SRI_Track, scripts []string, wg *sync.WaitGroup) {
 // 	// monitors the "status port" of the echodyne radar, if any error is sent it calls EchodyneLister() to re-start radar
 // 	//also produces the heartbeat to visually see connection status in GUI, other than that stuff
@@ -298,8 +298,7 @@ func echoTracks(bearing float32, pitch float32, lat0 float32, lon0 float32, alt0
 // 			}
 // 			log.Debugf(" in the header == %d\n", )
 
-// 			var ok uint32
-// 			ok = 5
+// 			ok := 5
 // 			// 5 is the uint32 of SWT which is the mode that should be activated by EchoListener function when scripts are run keep in mind all start up scripts need to be present in the config file
 // 			if status != ok{
 // 				go EchodyneListener(bearing, pitch, lat0, lon0, alt0, sourceName, sourceIP, logLevel, DestName, DestChan, outputs, scripts, &wg)

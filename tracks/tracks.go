@@ -18,3 +18,7 @@ type SRI_Track struct {
 	Classification string
 	Output         string
 }
+type Alarm struct {
+	SourceName string
+	AlarmID    int
+}

@@ -192,18 +192,19 @@ func TestMarshalLocationType(t *testing.T) {
 
 }
 
-func TestParseTime(t *testing.T) {
-	assert := assert.New(t)
-	out, err := parseTime("140818", "143934.16*7B")
+//Function  moved to other side of architecture
+// func TestParseTime(t *testing.T) {s
+// 	assert := assert.New(t)
+// 	out, err := parseTime("140818", "143934.16*7B")
 
-	assert.Nil(err)
-	assert.Equal(out.Day(), 14)
-	assert.Equal(out.Month(), time.August)
-	assert.Equal(out.Year(), 2018)
-	assert.Equal(out.Hour(), 14)
-	assert.Equal(out.Minute(), 39)
-	assert.Equal(out.Second(), 34)
-	tzName, tzVal := out.Zone()
-	assert.Equal("UTC", tzName)
-	assert.Equal(0, tzVal)
-}
+// 	assert.Nil(err)
+// 	assert.Equal(out.Day(), 14)
+// 	assert.Equal(out.Month(), time.August)
+// 	assert.Equal(out.Year(), 2018)
+// 	assert.Equal(out.Hour(), 14)
+// 	assert.Equal(out.Minute(), 39)
+// 	assert.Equal(out.Second(), 34)
+// 	tzName, tzVal := out.Zone()
+// 	assert.Equal("UTC", tzName)
+// 	assert.Equal(0, tzVal)
+// }

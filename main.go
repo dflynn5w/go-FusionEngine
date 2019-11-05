@@ -2,13 +2,11 @@ package main
 
 import (
 	"encoding/xml"
-	"fmt"
 	"io/ioutil"
 	"sync"
 
 	"go-SRIfusionEngine/commandBridge"
 	"go-SRIfusionEngine/echodyne"
-	"go-SRIfusionEngine/sightLogix"
 	"go-SRIfusionEngine/timeZero"
 	"go-SRIfusionEngine/tracks"
 	"go-SRIfusionEngine/witness"
@@ -42,6 +40,7 @@ type Source struct {
 	User       string   `xml:"User"`
 	Pass       string   `xml:"Password"`
 	Parameters []string `xml:"Parameters"`
+	AlarmID    int      `xml:"AlarmID"`
 }
 
 //Location Type is where the unit is
@@ -68,8 +67,13 @@ type Destination struct {
 	DestPort string `xml:"Port"`
 }
 
+//Track channels
 var DestName []string
 var DestChan []chan tracks.SRI_Track
+
+//Alarm channels
+var AlarmDestName []string
+var AlarmChan []chan tracks.Alarm
 
 var logLevel string
 
@@ -95,13 +99,20 @@ func main() {
 		destType := config.Destination[i].DestType
 		destAddr := config.Destination[i].DestIP + ":" + config.Destination[i].DestPort
 		destName := config.Destination[i].DestName
-		fmt.Println("Here")
+
 		switch destType {
 		case "Witness":
 			{
-				MakeChan(destName)
-				fmt.Println("here")
-				go witness.WitnessConn(destAddr, destName, logLevel, DestName, DestChan, &wg)
+				copChan, err := MakeChan(destName)
+				if err !=nil {
+					log.Fatal(err)
+				}
+				go witness.WitnessConn(destAddr, destName, logLevel, copChan, &wg)
+			}
+		case "WitnessAlarm":
+			{
+				MakeAlarmChan(destName)
+				//go witness.AlarmConn() TODO add this to witnesss
 			}
 		case "CommandBridge":
 			{
@@ -109,7 +120,7 @@ func main() {
 				go commandBridge.StartCB(destAddr, destName, logLevel, DestName, DestChan, &wg)
 			}
 		default:
-			log.WithField("unknown destination in Configuration file, Please check your spelling of destination %s", destType)
+			log.WithField("unknown destination in Configuration file, Please check your spelling of destination: %s", destType)
 		}
 
 	}
@@ -130,6 +141,7 @@ func main() {
 		scripts := config.Source[i].Parameters
 		outputs := config.Source[i].Outputs
 		sourceName := config.Source[i].SourceName
+		alarmID := config.Source[i].AlarmID
 
 		//sourceType switch that calls specific connection functions based on source type
 		switch sourceType {
@@ -138,9 +150,9 @@ func main() {
 		case "TimeZero":
 			go timeZero.TZConn(logLevel, sourceIP, sourcePort, sourceName, outputs, DestName, DestChan, &wg)
 		case "SightLogix":
-			go sightLogix.SightLogix(sourceIP, outputs, DestName, DestChan, &wg)
+			go sightLogix.sightLogixListen(sourceName, sourceIP, sourcePort, alarmID, outputs, AlarmDestName, AlarmChan, &wg)
 		case "DroneWatcher":
-			fmt.Println("still need to write the dronewatcher") //TODO method for detect dronewatcher, dont any documentation
+			go deTect.OpenConnection(sourceName, sourceIP, sourcePort, outputs, AlarmDestName, AlarmChan, &wg)
 		default:
 			log.WithField("unknown source in Configuration file, Please check the spelling of your source field for %s", sourceType)
 		}
@@ -151,11 +163,40 @@ func main() {
 }
 
 //called from ConfigReader func main() creates a destinationChan type and adds it to DestList
-func MakeChan(destName string) {
+func makeChan(destName string) {
 	DestName = append(DestName, destName)
 
 	c := make(chan tracks.SRI_Track, 4000)
 
 	DestChan = append(DestChan, c)
 
+}return c, nil
+
+func makeAlarmChan(destName string) {
+	AlarmDestName = append(AlarmDestName, destName)
+
+	c := make(chan tracks.Alarm, 4000)
+
+	AlarmChan = append(AlarmChan, c)
+
+}return c, nil
+
+
+// this function is meant to the listed outputs of Source devices and make an individual array of channels to write to 
+func inputChanArr (outputs []string)([]chan {}interface){
+	// take the output range over the outputs, define  
+	var arr []chan {}interface
+	for i,_ range outputs{
+		o := outputs[i]
+		for i,_ range DestName{
+			if o == destname[i]{
+				//append the individual source channel array
+				arr = append(arr, DestChan[i])
+			}
+		} 
+	}
+	if arr == nil{
+		return nil, errors.New("No Outputs listed match Destinations present in the Configuration file")
+	}
+	return arr, nil
 }

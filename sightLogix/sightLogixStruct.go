@@ -10,7 +10,7 @@ type Camera struct{
 	CameraPrameters		CameraPrameters	
 	CameraStatus		[]CameraStatus	
 	ObjectStatus		[]ObjectStatus
-	AlarmImage			AlarmImage
+	AlarmImage			[]AlarmImage
 }
 
 type CameraParameters struct {
@@ -28,7 +28,7 @@ type ImagerSize struct{
 }
 
 type CameraStatus struct {
-	Time 	time.Time
+	Time 	time.Time	`xml:"Time,attr"`
 	Sensors	Sensors
 	FanState	bool	`xml:"FanState"`
 	FOV			float32	`xml:"FOV"`
@@ -57,5 +57,53 @@ type Sensors struct{
 }
 
 type Bearing struct{
-	
+	Yaw		float32	`xml:"Yaw"`
+	Tilt	float32	`xml:"Tilt"`
+}
+
+type Position struct{
+	Lat		float32	`xml:"Lat"`
+	Long	float32	`xml:"Long"`
+	Elev	float32	`xml:"Elev"`
+}
+
+type ObjectStatus struct{
+	Frame 	int 	`xml:"Frame,attr"`
+	Objects	int 	`xml:"Objects,attr"`
+	Object	[]Object
+}
+
+type Object struct{
+	ID		int		`xml:"ID,attr"`
+	Alarmed	bool	`xml:'Alarmed,attr"`
+	CreateTime	time.Time	`xml:"CreateTime,attr"`
+	Entered		bool	`xml:"Entered"`
+	Exited		bool	`xml:"Exited"`
+	Size 	Size
+	Heading		float32	`xml:"Heading"`
+	Speed		float32	`xml:"Speed"`
+	Time		time.Time 	`xml:"Time"`
+	Zone		string	`xml:"Zone"`
+	AlarmZone	string	`xml:"AlarmZone"`
+	AlarmRule	string	`xml:"AlarmRule"`
+	Postition	Position 
+
+
+}
+
+type Size struct{
+	Height	float32	`xml:"Height"`	
+}
+
+////Example xmls conflict with documentation Fuck whoever wrote this xml Struct
+// type TargetPosition struct{
+// 	Lat		float32		`xml:"Lat"`
+// 	Long	float32		`xml:"Long"`
+// 	Altitude	float32	`xml:"Altitude"`
+// }
+
+type AlarmImage struct{
+	Time 	time.Time	`xml:"Time,attr"`
+	Frame	int 		`xml:"Frame"`
+	I		[]string	`xml:"I"`
 }
