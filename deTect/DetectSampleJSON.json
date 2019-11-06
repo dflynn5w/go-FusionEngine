@@ -1,0 +1,41 @@
+{
+    "id": "DWRF29_2g",
+    "messageType": "HeartBeat",
+    "messageSource": "LB",
+    "session": {
+        "startDate": "2019-09-15 21:45:36",
+        "endDate": "2019-09-16 16:38:46"
+    }
+}{
+    "id": "DWRF31_2G",
+    "messageType": "HeartBeat",
+    "messageSource": "WF",
+    "session": {
+        "date": "2019-09-16 16:31:08"
+    }
+}
+{
+    "id": "DWRF29_2G",
+    "messageType": "Detection",
+    "messageSource": "LB",
+    "detection": {
+        "channel": 2406,
+        "bw": 10,
+        "power": -72.5,
+        "device": "DJI",
+        "startDate": "2019-09-16 18:06:08",
+        "endDate": "2019-09-16 18:36:22"
+    }
+}
+{
+    "id": "Phantom3",
+    "messageType": "Detection",
+    "messageSource": "WF",
+    "detection": {
+        "channel": "2406",
+        "ssid": "PHANTOM3_XXXX",
+        "bssid": "XX:XX:XX:XX:XX:XX",
+        "power": -72,
+        "date": "2019-09-16 18:55:02"
+    }
+}

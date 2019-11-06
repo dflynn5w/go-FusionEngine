@@ -1,0 +1,40 @@
+<DeviceDetectionRecord>
+    <DeviceIdentification>
+        <DeviceName>SSRS-1174.SSRP-1</DeviceName>
+        <DeviceCategory>Sensor</DeviceCategory>
+        <DeviceType>WADS</DeviceType>
+    </DeviceIdentification>
+    <Target>
+        <ID>6849</ID>
+        <TargetLocation>
+            <LocationType>
+                <GeodeticLocation Datum="WGS84">
+                    <Latitude Units="Decimal Degrees">26.044605</Latitude>
+                    <Longitude Units="Decimal Degrees">-79.970116</Longitude>
+                    <Altitude Reference="MSL" Units="Meters">16</Altitude>
+                </GeodeticLocation>
+                <EllipseUncertainty Datum="WGS84">
+                    <MajorAxisLength_XY Units="Meters">36.8132</MajorAxisLength_XY>
+                    <MinorAxisLength_XY Units="Meters">8.6747</MinorAxisLength_XY>
+                    <MajorAxisAzimuth_XY Units="Degrees">8.6266</MajorAxisAzimuth_XY>
+                </EllipseUncertainty>
+            </LocationType>
+        </TargetLocation>
+        <Confidence>High</Confidence>
+        <Heading Units="Degrees">106.324814</Heading>
+        <Speed Units="KmPerHour">15.851803</Speed>
+        <UpdateTime Zone="GMT">2019-10-24T09:28:06.4962317-04:00</UpdateTime>
+        <TargetParameters DataType="Long">
+            <Name>Sensor ID</Name>
+            <Value>117401</Value>
+        </TargetParameters>
+        <TargetParameters DataType="Long">
+            <Name>Start Time</Name>
+            <Value>1432652533607</Value>
+        </TargetParameters>
+        <TargetParameters DataType="Long">
+            <Name>Timestamp</Name>
+            <Value>1432667473116</Value>
+        </TargetParameters>
+    </Target>
+</DeviceDetectionRecord>
