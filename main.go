@@ -10,6 +10,7 @@ import (
 	"go-SRIfusionEngine/timeZero"
 	"go-SRIfusionEngine/tracks"
 	"go-SRIfusionEngine/witness"
+	"go-SRIfusionEngine/deTect"
 
 	//log "github.com/sirupsen/logrus"
 	log "go-SRIfusionEngine/sirupsen/logrus"
@@ -157,9 +158,7 @@ func main() {
 			log.WithField("unknown source in Configuration file, Please check the spelling of your source field for %s", sourceType)
 		}
 	}
-	// need to put a wait functions Here for all of the outputs so the program doesnt just call all go routines then quit
 	wg.Wait()
-
 }
 
 //called from ConfigReader func main() creates a destinationChan type and adds it to DestList
