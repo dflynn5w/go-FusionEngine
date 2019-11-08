@@ -30,6 +30,7 @@ func sightLogixListen(sourceName string, sourceIP string, sourcePort string, ala
 		}
 
 		for i, _ := range outputs{
+			
 			outputs[i].Channel <- a
 		} 
 // TODO figure out where the wait group should be returned/how it should be returned

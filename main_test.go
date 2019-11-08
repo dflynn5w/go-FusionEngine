@@ -27,7 +27,7 @@ func TestSFEConfigStruct(t *testing.T) {
 					"Witness 1",
 				},
 				IP:   "127.0.0.1",
-				Port: "29982",git co
+				Port: "29982",
 			},
 			Source{
 				SourceName: "Echodyne 2",
@@ -66,4 +66,26 @@ func TestSFEConfigStruct(t *testing.T) {
 
 	_, err = outputFile.Write(b)
 	assert.Nil(t, err)
+}
+
+func TestinputChanArr(t *testing.T) {
+	out1 := Outputs{
+		Name: "WitnessAlarm",
+		Type: "Alarm",
+	}
+	out2 := Outputs{
+		Name: "WitnessTracks",
+		Type: "Track",
+	}
+	out3 := []Outputs{
+		Outputs{
+			Name: "WitnessAlarm",
+			Type: "Alarm",
+		},
+		Outputs{
+			Name: "WitnessTrack",
+			Type: "Track",
+		},
+	}
+	//Pass outputs to inputChanArr, do something with the return values
 }

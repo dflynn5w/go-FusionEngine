@@ -1,6 +1,8 @@
 package witness
 
 import (
+	"bytes"
+	"encoding/binary"
 	"encoding/xml"
 	"fmt"
 	"net"
@@ -81,7 +83,7 @@ func WitnessConn(destAddr string, destName string, logLevel string, DestName []s
 								},
 								TargetLocation: TargetLocation{
 									LocationType: LocationType{
-										GeodeticLocation: GeodeticLocation{
+										GeodecticLocation: GeodecticLocation{
 											Datum: DatumWGS84,
 											Latitude: Measurement{
 												Units: "Decimal Degrees",
@@ -92,7 +94,6 @@ func WitnessConn(destAddr string, destName string, logLevel string, DestName []s
 												Value: line.Longitude,
 											},
 											Altitude: Altitude{
-												Type:      "AltitudeType",
 												Reference: "MSL",
 												Measurement: Measurement{
 													Units: "Meters", // TODO confirm that this is in meters - output from the C converter function
@@ -136,5 +137,97 @@ func outputConnections(outputListener net.Listener, outputConn chan net.Conn) {
 		if err == nil {
 			outputConn <- conn
 		}
+	}
+}
+
+func AlarmConn(destAddr string, logLevel string, AlarmChan chan tracks.Alarm, wg *sync.WaitGroup) {
+	witCon, err := net.Dial("tcp", destAddr)
+	if err != nil {
+		fmt.Println("Unable to connect to Witness ICD plugin", err)
+	}
+	//This is the header for the HeartBeat
+	header := []byte{65, 65, 53, 53, 1, 1, 0, 0, 0, 0}
+
+	var i int
+	for {
+		select {
+		case alarm, ok := <-AlarmChan:
+			if ok {
+				trigId := alarm.AlarmID
+				sndId := alarm.SourceName
+
+				u := time.Now()
+				p := u.Format("2006-01-02T15:04:05-07:00")
+
+				m := ExternalTriggerCommand{
+					MsgTimeStamp: p,
+					MsgId:        i,
+					TriggerId:    trigId,
+					Enable:       true,
+					Timeout:      10, //This is configured in witness
+					Xmlns:        "ICDNAV001-ExternalTriggerCommand",
+					Sender: Sender{ //TODO These should not be hard coded
+						SenderId:       sndId,
+						NetworkAddress: "127.0.0.1",
+						NetworkPort:    "10000",
+					},
+				}
+				msg, err := xml.Marshal(m)
+				if err != nil {
+					fmt.Println("unable to marshal alarm message", err)
+				}
+				bytesMsg := []byte(msg)
+
+				//Make header for the outgoing message
+				//Length of message
+				mlen := len(bytesMsg)
+				umlen := uint32(mlen)
+
+				var mHead []byte
+				mHead = []byte{65, 65, 53, 53, 1, 0}
+
+				buf := new(bytes.Buffer)
+
+				_, err = buf.Write(mHead)
+				if err != nil {
+					fmt.Println("error writing message length to message buffer", err)
+				}
+
+				err = binary.Write(buf, binary.LittleEndian, umlen)
+				if err != nil {
+					fmt.Println("binary write error ", err)
+				}
+				//write the byte array message to message buffer
+				_, err = buf.Write(bytesMsg)
+				if err != nil {
+					fmt.Println("error writing message to message buffer", err)
+				}
+				//get bytes out of buffer
+				binMess := buf.Bytes()
+				//Write the header and message to Witness
+				_, err = witCon.Write(binMess)
+				if err != nil {
+					fmt.Println("Error writing to witness socket", err)
+				}
+				i++
+
+				_, err = witCon.Write(header)
+				if err != nil {
+					fmt.Println("error writing header to witness after trigger write", err)
+				}
+
+				time.Sleep(1 * time.Second)
+			}
+
+		default:
+			_, err := witCon.Write(header)
+			if err != nil {
+				fmt.Println("error writing header to witness", err)
+			}
+
+			time.Sleep(1 * time.Second)
+
+		}
+
 	}
 }

@@ -13,20 +13,21 @@ const (
 	DescriptionIntruder string = "Intruder"
 )
 
-// DeviceDetectionReport is the ICD packet struct
+//DeviceDetectionReport is the ICD packet struct
 type DeviceDetectionReport struct {
 	XMLName                xml.Name `xml:"DeviceDetectionReport"`
+	xmlsXs                 string   `xml:"xmls:xs,attr"`
 	SecurityClassification string   `xml:"SecurityClassification"`
 	DeviceDetectionRecord  DeviceDetectionRecord
 }
 
-// DeviceDetectionRecord element
+//DeviceDetectionRecord element
 type DeviceDetectionRecord struct {
 	DeviceIdentification DeviceIdentification
 	Target               []Target
 }
 
-// DeviceIdentification element
+//DeviceIdentification element
 type DeviceIdentification struct {
 	DeviceName     string `xml:"DeviceName"`
 	DeviceCategory string `xml:"DeviceCategory"` //Hardcode these in *********************************************
@@ -36,7 +37,7 @@ type DeviceIdentification struct {
 	Sector         string `xml:"Sector"`
 }
 
-// Target element that is an array
+//Target element that is an array
 type Target struct {
 	ID             int `xml:"ID"`
 	TargetLocation TargetLocation
@@ -48,39 +49,59 @@ type Target struct {
 	UpdateTime     UpdateTime
 }
 
-// TargetLocation  (not currently being used)
+//TargetLocation element completely useless
 type TargetLocation struct {
 	LocationType LocationType
 }
 
-// LocationType (not currently being used)
+//LocationType is also fucking useless
 type LocationType struct {
-	GeodeticLocation GeodeticLocation
+	GeodecticLocation GeodecticLocation
 }
 
-// GeodeticLocation model
-type GeodeticLocation struct {
-	Datum     string `xml:"Datum,attr"`
+//GeodecticLocation fun to say
+type GeodecticLocation struct {
+	Datum     string `xml:"Datum"`
 	Latitude  Measurement
 	Longitude Measurement
 	Altitude  Altitude
 }
 
-// Altitude element
+//Altitude element
 type Altitude struct {
-	Type      string `xml:"type,attr"`
-	Reference string `xml:"Refrence,attr"`
-	Measurement
+	xs          string `xml:"xs:type,attr"`
+	Reference   string `xml:"Refrence,attr"`
+	Measurement Measurement
 }
 
-// Measurement struct that is used for Altitude, lat, long, speed, heading
+//Measurement struct that is used for Altitude, lat, long, speed, heading, thats it
 type Measurement struct {
 	Units string  `xml:"Units,attr"`
 	Value float32 `xml:",chardata"`
 }
 
-// UpdateTime model
+//UpdateTime super key bro
 type UpdateTime struct {
 	Zone string `xml:"Zone,attr"`
-	Time string `xml:",chardata"`
+	Time string `xml:",chardata" `
+}
+
+/*/////////////////////////////////////////////////////////////////////////////////
+Below is the ICD-001 Alarm Trigger Struct used to to send the ICD-001 External
+trigger an event in Navtech Witness Advance Gaurd software.
+*/ /////////////////////////////////////////////////////////////////////////////////
+type ExternalTriggerCommand struct {
+	MsgTimeStamp string `xml:"MsgTimeStamp,attr"`
+	MsgId        int    `xml:"MsgId,attr"`
+	TriggerId    int    `xml:"TriggerId,attr"`
+	Enable       bool   `xml:"Enable,attr"`
+	Timeout      int    `xml:"Timeout,attr"`
+	Xmlns        string `xml:"xmlns,attr"`
+	Sender       Sender
+}
+
+type Sender struct {
+	SenderId       string `xml:"SenderId,attr"`
+	NetworkAddress string `xml:"NetworkAddress,attr"`
+	NetworkPort    string `xml:"NetworkPort,attr"`
 }

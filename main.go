@@ -35,13 +35,17 @@ type Source struct {
 	SourceName string
 	SourceType SourceType
 	Location   Location
-	Outputs    []string `xml:"Outputs"`
+	Outputs    []Outputs `xml:"Outputs"`
 	IP         string   `xml:"IP"`
 	Port       string   `xml:"Port"`
 	User       string   `xml:"User"`
 	Pass       string   `xml:"Password"`
 	Parameters []string `xml:"Parameters"`
 	AlarmID    int      `xml:"AlarmID"`
+}
+type Outputs struct{
+	Name string `xml:"Name"`
+	Type string  `xml:"Type"`
 }
 
 //Location Type is where the unit is
@@ -162,35 +166,41 @@ func main() {
 }
 
 //called from ConfigReader func main() creates a destinationChan type and adds it to DestList
-func makeChan(destName string) {
-	DestName = append(DestName, destName)
+func makeChan(destName string)(c chan tracks.SRI_Track) {
 
 	c := make(chan tracks.SRI_Track, 4000)
 
 	DestChan = append(DestChan, c)
 
-}return c, nil
-
-func makeAlarmChan(destName string) {
-	AlarmDestName = append(AlarmDestName, destName)
-
+	return c, nil
+}
+//makes a channel for alarm type destinations adds to the alarm channel array and returns the channel for the destination to listen 
+func makeAlarmChan(destName string)(c chan tracks.Alarm){
+	
 	c := make(chan tracks.Alarm, 4000)
 
 	AlarmChan = append(AlarmChan, c)
 
-}return c, nil
+	return c, nil
+}
 
 
-// this function is meant to the listed outputs of Source devices and make an individual array of channels to write to 
-func inputChanArr (outputs []string)([]chan {}interface){
+// this function is meant to the listed outputs of Source devices and make an individual array of channels for each Source to Write to 
+func inputChanArr (outputs []Outputs)(outChans []chan {}interface){
 	// take the output range over the outputs, define  
 	var arr []chan {}interface
 	for i,_ range outputs{
-		o := outputs[i]
+		o := outputs[i].Name
 		for i,_ range DestName{
 			if o == destname[i]{
-				//append the individual source channel array
-				arr = append(arr, DestChan[i])
+				switch outputs[i].Type
+				case "Alarm":
+					arr = append(arr, AlarmChan[i])
+				case "Track":
+					arr = append(arr, DestChan[i])
+				default:
+				errors.New("Type of Output %s is unrecognized",o)
+				return nil, err
 			}
 		} 
 	}

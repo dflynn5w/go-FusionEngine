@@ -63,6 +63,7 @@ func TestMarshalSpeed(t *testing.T) {
 }
 
 func TestDeviceDetectionReport(t *testing.T) {
+	n := time.Now().Format("2006-01-02T15:04:05-07:00")
 	ddr := DeviceDetectionReport{
 		SecurityClassification: "Unknown",
 		DeviceDetectionRecord: DeviceDetectionRecord{
@@ -80,7 +81,7 @@ func TestDeviceDetectionReport(t *testing.T) {
 					ID: 45,
 					UpdateTime: UpdateTime{
 						Zone: "GMT",
-						Time: time.Now(),
+						Time: n,
 					},
 					TargetLocation: TargetLocation{
 						LocationType: LocationType{
@@ -93,11 +94,10 @@ func TestDeviceDetectionReport(t *testing.T) {
 									Units: "Decimal Degrees",
 									Value: -115.158454,
 								},
-								Altitude: Altitude{
-									Xs:        "AltitudeType",
+								Altitude{
 									Reference: "MSL",
 									Measurement: Measurement{
-										Units: "Units",
+										Units: "Meters",
 										Value: 5,
 									},
 								},
