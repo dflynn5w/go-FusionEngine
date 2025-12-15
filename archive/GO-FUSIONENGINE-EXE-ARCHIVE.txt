@@ -1,0 +1,20 @@
+go-fusionEngine.exe archive note
+================================
+
+The go-fusionEngine.exe binary has been archived (documented) on the
+feature/timezero-commandbridge branch. The binary file itself was not
+deleted or moved and remains in the repository in its original location.
+
+Where to find it
+- Look in the repository root (or the location you previously used) for
+  go-fusionEngine.exe. If you cannot find it, search the repo history or
+  other branches where the binary may have been added.
+
+Why this note exists
+- This file documents the archival action and provides a centralized
+  place to explain where the binary lives and how to restore or use it.
+
+Restoring the binary to use
+- If you need the binary for deployment or testing, copy it from its
+  current location in the repository to your local system and run it
+  according to the project's usage instructions.
